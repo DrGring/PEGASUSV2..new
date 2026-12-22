@@ -1,0 +1,2036 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PEGASUS · Terminal de données</title>
+<meta name="description" content="PEGASUS : terminal de police, enquêtes à résoudre en équipe ou en solo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital@0;1&display=swap">
+<style>html{color-scheme:dark}
+:root{
+  --bg:#04090a; --panel:#0a1618; --panel2:#0f2124; --line:#1a4640; --line2:#2a6a5c;
+  --fg:#e6fff2; --muted:#93bba9; --g:#2ee59d; --g2:#1fa36e; --b:#3aa0ff; --b2:#1e6fc0; --warn:#ffd23f; --bad:#ff6b6b;
+  --paper:#eef4ee; --paper-ink:#0b1a14; --paper-line:#b9cdbf;
+  --f-ui:"Barlow Condensed","Arial Narrow",sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  /* jetons utilisés par le globe */
+  --blue:#2ee59d; --red:#3aa0ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--f-body);min-height:100vh;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 520px at 50% -140px,rgba(46,229,157,.12),transparent 70%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-ui);letter-spacing:.06em;text-transform:uppercase;margin:0;line-height:1.05}
+a{color:var(--b)}
+#globe{position:fixed;z-index:0;pointer-events:none;left:50%;top:52%;width:min(980px,118vmin);height:min(980px,118vmin);transform:translate(-50%,-50%);opacity:.8}
+#shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* barre MDT */
+#bar{position:sticky;top:0;z-index:40;background:rgba(4,9,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+#bar::before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--g) 0 33%,var(--b) 33% 66%,#0b1214 66%);background-size:200% 100%;animation:strip 6s linear infinite}
+@keyframes strip{to{background-position:-200% 0}}
+.bar-in{max-width:1240px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left}
+.brand .logo{width:34px;height:34px;display:grid;place-items:center;border:1.5px solid var(--g);color:var(--g);font:700 18px var(--f-ui);clip-path:polygon(50% 0,100% 20%,100% 70%,50% 100%,0 70%,0 20%);background:rgba(46,229,157,.08)}
+.brand b{display:block;font:700 22px var(--f-ui);letter-spacing:.3em;color:var(--fg);line-height:1}
+.brand small{display:block;font:10px var(--f-mono);letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--panel);padding:5px 11px;font:12px var(--f-mono);letter-spacing:.05em;color:var(--fg);border-radius:3px;white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
+.chip .dot.off{background:var(--warn);box-shadow:none}
+.timer{font:700 20px var(--f-mono);letter-spacing:.08em;color:var(--g);border-color:var(--g2)}
+.timer.low{color:var(--warn);border-color:var(--warn)}
+.timer.end{color:var(--bad);border-color:var(--bad)}
+.btn{border:1px solid var(--line2);background:var(--panel2);color:var(--fg);padding:9px 16px;font:600 13px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;border-radius:3px;min-height:38px}
+.btn:hover{border-color:var(--g);background:#12302d}
+.btn.pri{background:var(--g);border-color:var(--g);color:#03130d}
+.btn.pri:hover{background:#6af0bb}
+.btn.blue{background:var(--b);border-color:var(--b);color:#02111f}
+.btn.sm{padding:5px 10px;min-height:30px;font-size:12px}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:18px 16px 90px}
+.panel{background:rgba(10,22,24,.92);border:1px solid var(--line);border-radius:4px;position:relative}
+.panel>.ph{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);font:600 13px var(--f-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--g)}
+.panel>.ph i{width:8px;height:8px;background:var(--b);display:inline-block}
+.panel>.pb{padding:16px}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(46px,9vw,92px);letter-spacing:.12em;color:var(--fg)}
+.hero h1 span{color:var(--g)}
+.hero .sub{font:12px var(--f-mono);letter-spacing:.3em;color:var(--b);text-transform:uppercase;margin:8px 0 18px}
+.hero p{color:var(--muted);max-width:52ch}
+.stats{display:flex;gap:22px;margin:22px 0;flex-wrap:wrap}
+.stats div{border-left:2px solid var(--g);padding-left:10px}
+.stats b{font:700 26px var(--f-ui);display:block;letter-spacing:.05em}
+.stats small{font:11px var(--f-mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+label.l{display:block;font:600 12px var(--f-ui);letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:12px 0 6px}
+input[type=text],textarea{width:100%;background:#050d0f;border:1px solid var(--line2);color:var(--fg);padding:11px 12px;border-radius:3px;font-family:var(--f-mono);font-size:15px}
+input[type=text]:focus,textarea:focus{border-color:var(--g);outline:none;box-shadow:0 0 0 2px rgba(46,229,157,.2)}
+.codein{text-align:center;letter-spacing:.5em;font-size:22px;text-transform:uppercase}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font:11px var(--f-mono);letter-spacing:.2em;margin:14px 0}
+.or::before,.or::after{content:"";height:1px;background:var(--line);flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--bad);font:13px var(--f-mono);margin-top:8px;min-height:18px}
+.codebig{font:700 54px var(--f-mono);letter-spacing:.3em;color:var(--g);text-align:center;padding:6px 0 6px .3em}
+.pl{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);background:var(--panel);border-radius:3px}
+.pl .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--f-ui);color:#02110b;background:var(--g)}
+.pl .st{margin-left:auto;font:11px var(--f-mono);color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{text-align:left;border:1px solid var(--line2);background:var(--panel);padding:12px 14px;border-radius:3px}
+.seg button b{display:block;font:700 18px var(--f-ui);letter-spacing:.14em;text-transform:uppercase}
+.seg button small{color:var(--muted);font-size:12.5px}
+.seg button[aria-pressed=true]{border-color:var(--g);background:rgba(46,229,157,.1);box-shadow:inset 3px 0 0 var(--g)}
+@media(max-width:560px){.seg{grid-template-columns:1fr}}
+
+/* navigation de jeu */
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:45;background:rgba(4,9,10,.96);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+#nav button{flex:1;max-width:190px;background:none;border:0;border-top:2px solid transparent;color:var(--muted);padding:10px 4px 9px;font:600 12px var(--f-ui);letter-spacing:.16em;text-transform:uppercase;position:relative}
+#nav button svg{display:block;margin:0 auto 3px;width:20px;height:20px}
+#nav button[aria-selected=true]{color:var(--g);border-top-color:var(--g);background:rgba(46,229,157,.06)}
+#nav .nb{position:absolute;top:6px;right:calc(50% - 22px);min-width:16px;height:16px;border-radius:8px;background:var(--b);color:#02111f;font:700 10px/16px var(--f-mono);text-align:center;padding:0 4px}
+
+/* dossier */
+.case-head{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.case-head h2{font-size:clamp(28px,5vw,44px);letter-spacing:.1em}
+.tagl{font:11px var(--f-mono);letter-spacing:.22em;color:var(--b);text-transform:uppercase}
+.dgrid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+@media(max-width:920px){.dgrid{grid-template-columns:1fr}}
+.plist{display:flex;flex-direction:column;max-height:70vh;overflow:auto}
+.pi{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg)}
+.pi:hover{background:rgba(46,229,157,.07)}
+.pi[aria-current=true]{background:rgba(46,229,157,.13);box-shadow:inset 3px 0 0 var(--g)}
+.pi .ico{flex:0 0 30px;height:30px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--g);font:700 11px var(--f-mono)}
+.pi .t{flex:1;min-width:0}
+.pi .t b{display:block;font-weight:600;line-height:1.25}
+.pi .t small{font:11px var(--f-mono);color:var(--muted)}
+.pi.lock{color:var(--muted)}
+.pi.lock .ico{color:var(--warn);border-color:#5b4f1a}
+.pi .nw{width:8px;height:8px;border-radius:50%;background:var(--b);margin-top:6px;box-shadow:0 0 8px var(--b)}
+.sec{padding:7px 12px;font:600 11px var(--f-ui);letter-spacing:.22em;color:var(--b);background:#06110f;border-bottom:1px solid var(--line);text-transform:uppercase}
+.sec.solo{color:var(--warn)}
+.paper{background:var(--paper);color:var(--paper-ink);border-radius:3px;padding:22px 24px;font-family:"IBM Plex Serif",Georgia,serif;font-size:15.5px;line-height:1.6;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.paper::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--g2)}
+.paper .meta{font:12px var(--f-mono);color:#33564a;border-bottom:1px dashed var(--paper-line);padding-bottom:10px;margin-bottom:14px;display:grid;gap:2px}
+.paper h3{font:700 24px var(--f-ui);letter-spacing:.06em;color:#08261c;margin-bottom:8px}
+.paper h4{font:700 15px var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:#0c4a63;margin:16px 0 6px}
+.paper p{margin:0 0 .8em}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font:13px var(--f-mono)}
+.paper th,.paper td{border:1px solid var(--paper-line);padding:5px 8px;text-align:left;vertical-align:top}
+.paper th{background:#d6e6dc;color:#08261c}
+.paper pre{background:#0b1a14;color:#bff7dc;padding:12px;overflow:auto;font:12.5px/1.5 var(--f-mono);border-radius:3px;white-space:pre-wrap;word-break:break-word}
+.paper code{font-family:var(--f-mono);background:#dbe9df;padding:1px 4px;border-radius:2px;font-size:.9em}
+.paper blockquote{margin:10px 0;padding:6px 14px;border-left:4px solid var(--b2);background:#e3eee6}
+.paper .msg{margin:6px 0;padding:7px 11px;background:#dcebe1;border-radius:3px;font:13.5px var(--f-body)}
+.paper .msg b{color:#0c4a63;margin-right:8px}
+.paper .photo{margin:10px 0;padding:14px;border:2px dashed #6f9884;background:#e4efe7;font:italic 14px var(--f-body);color:#23473a}
+.paper .photo::before{content:"▣ IMAGE  ";font:700 11px var(--f-mono);font-style:normal;letter-spacing:.14em;color:#0c4a63}
+.paper .redact{background:#0b1a14;color:#0b1a14;border-radius:2px;padding:0 4px;user-select:none}
+.paper .stamp{display:inline-block;border:2px solid #b02a2a;color:#b02a2a;font:700 14px var(--f-ui);letter-spacing:.18em;padding:2px 10px;transform:rotate(-3deg);margin:6px 0;text-transform:uppercase}
+.paper ul,.paper ol{padding-left:22px;margin:0 0 .8em}
+.rbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.empty{color:var(--muted);padding:28px;text-align:center;font:13px var(--f-mono)}
+.brief p{margin:0 0 .9em}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.sus{padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:4px;display:flex;flex-direction:column;gap:8px}
+.sus .top{display:flex;gap:12px;align-items:center}
+.sus .ph{width:54px;height:54px;border:1.5px solid var(--line2);display:grid;place-items:center;background:#06110f;color:var(--g);font:700 22px var(--f-ui)}
+.sus h3{font-size:20px;letter-spacing:.08em}
+.sus small{font:11px var(--f-mono);color:var(--b);letter-spacing:.08em}
+.sus p{margin:0;font-size:13.5px;color:var(--muted)}
+.sus .flag{display:flex;gap:6px}
+.sus .flag button{flex:1;padding:6px 4px;font:600 11px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;background:none;border:1px solid var(--line2);border-radius:3px;color:var(--muted)}
+.sus .flag button[aria-pressed=true].s1{border-color:var(--warn);color:var(--warn);background:rgba(255,210,63,.08)}
+.sus .flag button[aria-pressed=true].s2{border-color:var(--bad);color:var(--bad);background:rgba(255,107,107,.08)}
+.sus .flag button[aria-pressed=true].s3{border-color:var(--g);color:var(--g);background:rgba(46,229,157,.08)}
+.sus .links{font:11px var(--f-mono);color:var(--muted)}
+.chat{display:flex;flex-direction:column;height:62vh;min-height:340px}
+.cl{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cm{max-width:82%;padding:8px 12px;border:1px solid var(--line);background:var(--panel2);border-radius:3px}
+.cm.me{align-self:flex-end;border-color:var(--g2);background:rgba(46,229,157,.1)}
+.cm b{font:600 11px var(--f-mono);color:var(--b);display:block;letter-spacing:.08em}
+.cm span{overflow-wrap:anywhere}
+.cf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.q{padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:4px;margin-bottom:12px}
+.q h4{margin:0 0 4px;font:600 17px var(--f-body);letter-spacing:0;text-transform:none}
+.q .pts{font:11px var(--f-mono);color:var(--b);letter-spacing:.1em}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);margin-top:6px;border-radius:3px;cursor:pointer;background:#07130f}
+.opt:hover{border-color:var(--g2)}
+.opt input{margin-top:4px;accent-color:#2ee59d}
+.opt.sel{border-color:var(--g);background:rgba(46,229,157,.1)}
+.opt.ok{border-color:var(--g);background:rgba(46,229,157,.18)}
+.opt.ko{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.hint{margin-top:10px;font-size:13px;color:var(--warn);border-left:3px solid var(--warn);padding:4px 10px;background:rgba(255,210,63,.06)}
+.verdict{text-align:center;padding:26px 16px}
+.verdict .score{font:700 clamp(70px,16vw,130px) var(--f-ui);color:var(--g);line-height:1;letter-spacing:.04em}
+.verdict .rank{font:700 28px var(--f-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--b)}
+.banner{display:flex;gap:10px;align-items:center;border:1px solid var(--b2);background:rgba(58,160,255,.08);padding:9px 12px;border-radius:3px;margin-bottom:14px;font:12.5px var(--f-mono);color:#bfe0ff}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:100;background:#0f2a26;border:1px solid var(--g);color:var(--fg);padding:10px 16px;border-radius:3px;font:13px var(--f-mono);max-width:90vw}
+.draw{position:fixed;inset:0;z-index:90;background:rgba(3,8,7,.97);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:20px}
+.draw .slot{font:700 clamp(30px,8vw,62px) var(--f-ui);letter-spacing:.16em;color:var(--g);text-transform:uppercase;min-height:1.2em;text-shadow:0 0 20px rgba(46,229,157,.5)}
+.draw small{font:12px var(--f-mono);letter-spacing:.3em;color:var(--b);text-transform:uppercase}
+.draw .tag{font:12px var(--f-mono);letter-spacing:.2em;color:var(--muted)}
+@media(max-width:560px){.brand small{display:none}.bar-in{gap:8px;padding:8px 12px}.paper{padding:16px 16px 16px 20px}.timer{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#bar::before{animation:none}}
+
+/* ---------- Écran de démarrage (interface d'analyse criminelle) ---------- */
+#boot{position:fixed;inset:0;z-index:9999;background:#030807;color:#bff7dc;font-family:"IBM Plex Mono",ui-monospace,monospace;overflow:hidden;transition:opacity .7s ease,visibility .7s;display:flex;align-items:center;justify-content:center}
+#boot.out{opacity:0;visibility:hidden}
+#boot *{box-sizing:border-box}
+#boot .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(46,229,157,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(46,229,157,.10) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(circle at 50% 50%,#000 20%,transparent 75%);animation:bgrid 12s linear infinite}
+@keyframes bgrid{to{background-position:44px 44px}}
+#boot .scan{position:absolute;left:0;right:0;height:140px;background:linear-gradient(180deg,transparent,rgba(46,229,157,.10),transparent);animation:bscan 3.2s linear infinite}
+@keyframes bscan{from{top:-140px}to{top:100%}}
+#boot .vig{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(0,0,0,.7));pointer-events:none}
+#boot .beacon{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#3aa0ff,#3aa0ff 50%,#1fa36e 50%,#1fa36e);background-size:200% 100%;animation:bbeacon 1s steps(2) infinite}
+@keyframes bbeacon{50%{filter:hue-rotate(0) brightness(1.6)}}
+#boot .corner{position:absolute;width:38px;height:38px;border:2px solid #2ee59d;opacity:.8}
+#boot .c1{top:18px;left:18px;border-right:0;border-bottom:0}#boot .c2{top:18px;right:18px;border-left:0;border-bottom:0}
+#boot .c3{bottom:18px;left:18px;border-right:0;border-top:0}#boot .c4{bottom:18px;right:18px;border-left:0;border-top:0}
+#boot .core{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(560px,92vw);padding:0 12px}
+#boot .hud{width:min(300px,62vw);aspect-ratio:1;position:relative}
+#boot .hud svg{width:100%;height:100%;overflow:visible}
+#boot .r1{transform-origin:150px 150px;animation:bspin 14s linear infinite}
+#boot .r2{transform-origin:150px 150px;animation:bspin 8s linear infinite reverse}
+#boot .r3{transform-origin:150px 150px;animation:bspin 5s linear infinite}
+#boot .sweep{transform-origin:150px 150px;animation:bspin 2.4s linear infinite}
+@keyframes bspin{to{transform:rotate(360deg)}}
+#boot .blip{animation:bblip 2.4s ease-out infinite}
+@keyframes bblip{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+#boot .fp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#boot .fp svg{width:42%;height:auto}
+#boot .fp .ln{stroke-dasharray:60;stroke-dashoffset:60;animation:bdraw 2.2s ease-out forwards}
+@keyframes bdraw{to{stroke-dashoffset:0}}
+#boot .title{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.32em;font-size:clamp(22px,5.4vw,34px);color:#eafff4;text-transform:uppercase;text-align:center;text-shadow:0 0 18px rgba(46,229,157,.6)}
+#boot .sub{font-size:11px;letter-spacing:.22em;color:#6fb79b;text-transform:uppercase;text-align:center;margin-top:-10px}
+#boot .log{width:100%;min-height:118px;font-size:12px;line-height:1.75;color:#9fd8bd;border-left:2px solid #1fa36e;padding:2px 0 2px 12px}
+#boot .log div{opacity:0;animation:bin .25s forwards;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boot .log b{color:#2ee59d;font-weight:500}#boot .log em{color:#3aa0ff;font-style:normal}
+@keyframes bin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+#boot .bar{width:100%;height:6px;background:#08201a;border:1px solid #17503f;position:relative;overflow:hidden}
+#boot .bar i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(90deg,#2ee59d 0 8px,#1fa36e 8px 10px);box-shadow:0 0 14px #2ee59d;transition:width .3s linear}
+#boot .side{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;line-height:1.6;color:#1f6a52;width:150px;height:60vh;overflow:hidden;word-break:break-all;letter-spacing:.08em}
+#boot .side span{display:block;animation:bup 6s linear infinite}
+@keyframes bup{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+#boot .sl{left:42px}#boot .sr{right:42px;text-align:right}
+#boot .tag{position:absolute;font-size:10px;letter-spacing:.2em;color:#5fb08f;text-transform:uppercase}
+#boot .tl{top:34px;left:70px}#boot .tr{top:34px;right:70px;text-align:right}#boot .bl{bottom:34px;left:70px}
+#boot .tr b{color:#3aa0ff;font-weight:500;animation:bblink 1s steps(2) infinite}
+@keyframes bblink{50%{opacity:.2}}
+#boot .skip{position:absolute;bottom:26px;right:70px;background:transparent;border:1px solid #1f6a52;color:#9fd8bd;font:inherit;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:7px 14px;cursor:pointer}
+#boot .skip:hover,#boot .skip:focus-visible{background:#0e3a2d;color:#fff;outline:none}
+#boot .grant{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(5,8,15,.82);opacity:0;visibility:hidden;transition:opacity .3s}
+#boot.ok .grant{opacity:1;visibility:visible}
+#boot .grant strong{font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,8vw,56px);letter-spacing:.3em;color:#2ee59d;text-shadow:0 0 24px rgba(63,208,138,.6);padding-left:.3em}
+#boot .grant small{letter-spacing:.25em;color:#9fd8bd;font-size:12px;text-transform:uppercase}
+@media(max-width:760px){#boot .side{display:none}#boot .tl{display:none}#boot .tr{right:auto;left:0;width:100%;text-align:center;top:30px}#boot .bl{display:none}#boot .skip{right:34px;bottom:22px}#boot .log{font-size:11px;min-height:104px}}
+@media(prefers-reduced-motion:reduce){#boot .r1,#boot .r2,#boot .r3,#boot .sweep,#boot .grid,#boot .scan,#boot .side span{animation:none}}
+
+</style></head><body>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.PEGASUS_P2P = true;</script>
+<script>
+window.PEG_CASES = window.PEG_CASES || [];
+window.PEG_CASES.push({
+  id: "contagion",
+  num: "2026-0631",
+  name: "Patient Zéro",
+  tag: "ÉPIDÉMIE · CRIME ORGANISÉ",
+  teaser: "Un virus inconnu confine la moitié d'une ville portuaire. Au même moment, quatre enquêteurs de quatre services sont assassinés en six semaines. Guerre de gangs, ou quelqu'un fait taire ceux qui s'approchent de la vérité ?",
+  place: "Port-Sérian (ville fictive, 600 000 hab.) — Cellule Sentinelle, PJ / JIRS",
+  briefing: [
+    "Port-Sérian, lundi 30 novembre 2026. Depuis fin septembre, la ville est frappée par MX-9, un virus respiratoire d'origine inconnue : 38 640 cas confirmés, 1 127 décès, cinq quartiers confinés depuis le 10 octobre, un CHU Saint-Aubin à 187 % de ses capacités de réanimation. Le premier cas confirmé, Ibrahim Sellami, serveur, a été désigné « patient zéro » par la presse et vit depuis sous protection policière.",
+    "Parallèlement, quatre enquêteurs ont été tués entre le 12 octobre et le 20 novembre : une épidémiologiste de l'Agence régionale de santé, un commandant du groupe stupéfiants, une inspectrice de la cellule de renseignement financier et un lieutenant cybercriminalité. Chaque scène comporte un cordage noué. Or une guerre ouverte oppose depuis septembre deux gangs du port, les Lamaneurs et les Frères du Faubourg, et la préfecture y voit une série de règlements de comptes.",
+    "La Commissaire divisionnaire Odile Garnier a créé la cellule Sentinelle pour reprendre ces quatre homicides et l'enquête sur l'origine de l'épidémie. Vous disposez des rapports d'autopsie, des données génomiques et épidémiologiques, des journaux techniques, des fadettes et d'extractions téléphoniques. Questions : guerre ou opération ciblée ? Qui tire les ficelles ? Qui exécute ? Comment le virus est-il arrivé en ville, et pourquoi tuer des enquêteurs ?"
+  ],
+  suspects: [
+    {id:"s1", name:"Hadrien Valcourt", age:54, role:"PDG de Helvane Biologics, fondateur du fonds Valcourt Capital", desc:"Virologue de formation devenu entrepreneur. Son laboratoire commercialise le seul antiviral efficace contre MX-9 et il est célébré comme le sauveur de la ville."},
+    {id:"s2", name:"Joseph Ferrand dit « le Capitaine »", age:53, role:"Chef des Lamaneurs", desc:"Ancien docker, à la tête du gang qui contrôle les quais depuis quinze ans. En cavale depuis la perquisition du bar Le Cabestan le 27/11."},
+    {id:"s3", name:"Dario Costa dit « Bosco »", age:41, role:"Second des Lamaneurs", desc:"Responsable opérationnel du gang et de sa cellule d'élite. Absent de son domicile depuis le 27/11."},
+    {id:"s4", name:"Ibrahim Sellami", age:27, role:"Serveur au Café du Môle (Terminal Môle Nord), premier cas confirmé", desc:"Désigné « patient zéro » par les médias. Il a reçu des menaces et son domicile a été vandalisé."},
+    {id:"s5", name:"Roméo Tavares", age:36, role:"Chef des Frères du Faubourg", desc:"Rival des Lamaneurs, il a des raisons de haïr le commandant des stups tué en octobre. Sous bracelet électronique depuis la mi-septembre."},
+    {id:"s6", name:"Pr Lucien Orsini", age:61, role:"Virologue au CHU Saint-Aubin, consultant de Helvane", desc:"Premier à signaler le profil étrange du génome. A vidé un serveur de son laboratoire le 5 octobre et téléphone régulièrement au PDG de Helvane."},
+    {id:"s7", name:"Dr Mathias Lorrain", age:47, role:"Ancien directeur R&D de Helvane Biologics", desc:"A quitté l'entreprise en juillet et s'est installé à Montréal. Son badge d'accès au laboratoire sécurisé apparaît dans un journal d'août."}
+  ],
+  pieces: [
+    {
+      id: "C01", type: "report", title: "Synthèse de situation : épidémie et homicides",
+      source: "Cdre Odile Garnier, cellule Sentinelle", date: "30/11/2026 08h00",
+      unlock: 0, solo: false, tags: [],
+      body: `<p>Quatre homicides ont été joints sous le numéro 2026-0631. Les heures sont en heure légale locale. La préfecture privilégie la thèse d'une guerre de gangs : les scènes comportent toutes un cordage noué, signe supposé des Lamaneurs.</p>
+<table><thead><tr><th>Date</th><th>Victime</th><th>Service</th><th>Circonstances</th></tr></thead><tbody>
+<tr><td>12/10, ≈23h10</td><td>Dr Nadia Benali, 38 ans</td><td>ARS, épidémiologie</td><td>Chute depuis une plateforme de grue, Quai des Salins</td></tr>
+<tr><td>27/10, 21h50</td><td>Cdt Marc Taillefer, 45 ans</td><td>Groupe stupéfiants, PJ</td><td>Tué par balles, parking de son immeuble</td></tr>
+<tr><td>09/11, 07h20</td><td>Insp. Claire Montfort, 41 ans</td><td>Cellule de renseignement financier</td><td>Tuée par balles dans son garage</td></tr>
+<tr><td>20/11, 01h10</td><td>Lt Samir Aït-Kaci, 29 ans</td><td>Section cybercriminalité</td><td>Tué d'une balle, véhicule incendié en Zone industrielle Est</td></tr>
+</tbody></table>
+<h4>Contexte épidémique</h4>
+<ul>
+<li>Alerte sanitaire déclarée le 29/09 ; confinement de La Darse, Môle Nord, Faubourg Saint-Elme, Cité Jaurès et Zone industrielle Est le 10/10.</li>
+<li>Le seul antiviral efficace, HV-312 (laboratoire Helvane Biologics), a reçu une autorisation temporaire le 14/10. L'État en a commandé 2,1 millions de doses le 20/10.</li>
+<li>Personne ne sait d'où vient MX-9. Aucune source animale ni cas importé n'a été identifié.</li>
+</ul>
+<p>Mission : trancher entre guerre et opération ciblée, et remonter l'origine de l'épidémie.</p>`
+    },
+    {
+      id: "C02", type: "data", title: "Bulletin épidémiologique n°10 : MX-9",
+      source: "ARS Port-Sérian, cellule d'analyse épidémiologique", date: "30/11/2026 07h00",
+      unlock: 0, solo: false, tags: ["s4"],
+      body: `<table><thead><tr><th>Semaine</th><th>Dates</th><th>Cas confirmés</th></tr></thead><tbody>
+<tr><td>S39</td><td>21–27/09</td><td>212</td></tr>
+<tr><td>S40</td><td>28/09–04/10</td><td>1 480</td></tr>
+<tr><td>S41</td><td>05–11/10</td><td>5 930</td></tr>
+<tr><td>S42</td><td>12–18/10</td><td>9 410</td></tr>
+<tr><td>S43</td><td>19–25/10</td><td>8 120</td></tr>
+<tr><td>S44</td><td>26/10–01/11</td><td>5 300</td></tr>
+<tr><td>S45</td><td>02–08/11</td><td>3 640</td></tr>
+<tr><td>S46</td><td>09–15/11</td><td>2 100</td></tr>
+<tr><td>S47</td><td>16–22/11</td><td>1 480</td></tr>
+<tr><td>S48</td><td>23–29/11</td><td>968</td></tr>
+</tbody></table>
+<p><b>Total : 38 640 cas, 1 127 décès.</b> Premier cas confirmé : I. Sellami, prélèvement du 22/09, hospitalisé le 20/09.</p>
+<ul>
+<li>R0 initial estimé à 3,2 (IC95 % 2,9–3,5) ; Reff actuel 0,9 après confinement.</li>
+<li>Période d'incubation médiane : 3 jours (1–7). Intervalle sériel : 4,6 jours.</li>
+<li>Répartition des 2 000 premiers cas : La Darse 31 %, Môle Nord 22 %, Les Salins 14 %, Saint-Elme 11 %, autres 22 %.</li>
+</ul>
+<p>Note : l'ARS observe que la montée est très rapide dès les premiers jours, ce qui correspond à une introduction massive plutôt qu'à quelques cas isolés. Cette interprétation est à confirmer par la génomique et le traçage.</p>`
+    },
+    {
+      id: "C03", type: "forensic", title: "Autopsies des quatre enquêteurs : synthèse",
+      source: "Dr Pauline Hérault, Institut médico-légal", date: "23/11/2026 17h30",
+      unlock: 0, solo: false, tags: [],
+      body: `<h4>1. Dr N. Benali (12/10)</h4>
+<p>Chute de 14 m, décès immédiat entre 23h00 et 23h20. Ecchymoses en bracelet aux deux avant-bras (contention). Midazolam à 0,18 mg/L, sans prescription connue. Un cordage bleu de 10 mm était noué en nœud de chaise à la rambarde. <b>Conclusion : homicide maquillé en chute volontaire.</b></p>
+<h4>2. Cdt M. Taillefer (27/10)</h4>
+<p>Deux projectiles 9×19 mm (thorax, tête). Appel au 112 à 21h52 ; décès estimé à 21h50. Cordage bleu enroulé à la poignée de la portière.</p>
+<h4>3. Insp. C. Montfort (09/11)</h4>
+<p>Deux projectiles 9×19 mm (thorax, tête), tirés à bout portant dans son garage. Décès estimé à 07h20. Cordage bleu noué au portail.</p>
+<h4>4. Lt S. Aït-Kaci (20/11)</h4>
+<p>Un projectile 9×19 mm à la tête, tiré avant l'incendie du véhicule (pas de suie dans les voies respiratoires). Décès estimé à 01h10. Fragments de cordage bleu fondu retrouvés dans le coffre.</p>
+<p><b>Observations communes :</b> aucune victime ne porte de trace de lutte « de rue » ; les mises en scène sont soignées (chute, véhicule incendié). Aucun des quatre n'avait de lien connu entre eux avant l'enquête.</p>`
+    },
+    {
+      id: "C04", type: "document", title: "Fiche de renseignement : « Les Lamaneurs »",
+      source: "Analyse criminelle PJ, mise à jour du 21/11/2026", date: "21/11/2026 10h00",
+      unlock: 0, solo: false, tags: ["s2","s3"],
+      body: `<p>Gang né en 2009 chez des fils de dockers du quartier de La Darse. Environ 140 membres. Activités : importation de cocaïne via le terminal à conteneurs des Salins, vols de cargaison, racket des entreprises du port.</p>
+<h4>Territoire</h4>
+<p>La Darse, Môle Nord, Quai des Salins. Frontière avec le Faubourg Saint-Elme (Frères du Faubourg) : boulevard de la Corderie.</p>
+<h4>Hiérarchie</h4>
+<ul>
+<li><b>Le Capitaine</b> : Joseph Ferrand. Décide seul des grandes opérations.</li>
+<li><b>Le Second</b> : Dario Costa « Bosco ». Commande les opérations ; seul lien avec la cellule d'élite.</li>
+<li><b>L'Équipage</b> : cellule d'élite d'environ six hommes, qui ne répond qu'au Second.</li>
+<li><b>Maîtres de quai</b> (quatre lieutenants de secteur), <b>matelots</b> (≈ 60 soldats), <b>mousses</b> (≈ 70 guetteurs et coursiers).</li>
+</ul>
+<h4>Signes distinctifs</h4>
+<ul>
+<li>Tatouage d'un nœud de chaise à l'intérieur du poignet gauche, pour les matelots et au-dessus.</li>
+<li>Après une vengeance publique, un bout de cordage <b>rouge</b> est laissé sur place et un graffiti revendique sous 24 h.</li>
+</ul>
+<p>Sociétés écrans connues : Cabestan Services SARL (bar Le Cabestan, prestations portuaires). Usage de lignes jetables et d'une messagerie chiffrée.</p>`
+    },
+    {
+      id: "C05", type: "report", title: "La guerre Lamaneurs / Frères du Faubourg : chronologie",
+      source: "Brigade criminelle, section gangs", date: "25/11/2026 14h00",
+      unlock: 5, solo: false, tags: ["s2","s5"],
+      body: `<p>Origine : saisie de 380 kg de cocaïne le 28/08, chaque camp accusant l'autre de dénonciation. Six fusillades, sept morts, toutes sur ou près de la frontière des territoires.</p>
+<table><thead><tr><th>Date</th><th>Lieu</th><th>Morts</th><th>Arme</th><th>Signe</th></tr></thead><tbody>
+<tr><td>02/09</td><td>Quai de la Darse</td><td>1 Lamaneur</td><td>7,62×39</td><td>Graffiti FdF</td></tr>
+<tr><td>19/09</td><td>Cité Jaurès</td><td>2 FdF</td><td>7,62×39 et .45 ACP</td><td>Cordage rouge</td></tr>
+<tr><td>03/10</td><td>Faubourg Saint-Elme</td><td>1 FdF</td><td>.45 ACP</td><td>Cordage rouge</td></tr>
+<tr><td>21/10</td><td>Les Salins</td><td>1 Lamaneur</td><td>7,62×39</td><td>Graffiti FdF</td></tr>
+<tr><td>03/11</td><td>Cité Jaurès</td><td>1 FdF</td><td>.45 ACP</td><td>Cordage rouge</td></tr>
+<tr><td>07/11</td><td>La Darse</td><td>1 Lamaneur</td><td>7,62×39</td><td>Graffiti FdF</td></tr>
+</tbody></table>
+<p><b>Roméo Tavares</b> (FdF) a un motif personnel contre le Cdt Taillefer, qui a arrêté son frère en juillet. Il est toutefois placé sous bracelet électronique à son domicile de Saint-Elme depuis le 14/09. Le journal du bracelet le montre présent chez lui aux quatre dates et heures des meurtres d'enquêteurs, sans interruption ni alerte.</p>
+<p>Le 29/10, un indicateur rapporte que Tavares s'est vanté de « l'avoir eu, le flic des stups ». Interrogé, il admet une fanfaronnade destinée à impressionner les Lamaneurs. Son bracelet et l'absence de tout pistolet 9 mm dans les saisies des Frères du Faubourg le mettent hors de cause.</p>`
+    },
+    {
+      id: "C06", type: "data", title: "Génomique de MX-9 : arbre des souches",
+      source: "Centre national de référence des virus respiratoires (CNR), rapport final", date: "27/11/2026 11h00",
+      unlock: 10, solo: false, tags: ["s4","s6"],
+      body: `<p>Quatre-vingt-quatre génomes séquencés : malades du CHU, prélèvements d'eaux usées, un échantillon autopsique (K.L., décès du 24/09, dossier IML 26-1873).</p>
+<table><thead><tr><th>Lignée</th><th>Définition</th><th>Échantillons notables</th></tr></thead><tbody>
+<tr><td><b>G0 (racine)</b></td><td>Aucune mutation dérivée</td><td>Eaux usées Z3 (15–17/09) ; K.L. (tissu pulmonaire, 24/09) ; patient T.A. (CHU, 28/09)</td></tr>
+<tr><td>G1</td><td>G0 + nsp12:A97V</td><td>I. Sellami (22/09) et neuf autres</td></tr>
+<tr><td>G2</td><td>G0 + S:T321I</td><td>Cluster Les Salins</td></tr>
+<tr><td>G3</td><td>G1 + ORF3a:V17L</td><td>Cluster Saint-Elme</td></tr>
+</tbody></table>
+<ul>
+<li>Toutes les lignées dérivent de G0 en trois sauts au plus : <b>une seule introduction</b> ; pas de diversité préalable. Une transmission animale naturelle laisserait des lignées plus nombreuses et divergentes.</li>
+<li>Marqueurs d'adaptation à la culture cellulaire sur le site de clivage, typiques de passages répétés en laboratoire.</li>
+<li>Séquence de 18 nucléotides en région non codante, sans équivalent dans les bases publiques.</li>
+<li>Première séquence complète : 24/09 (prélèvement Sellami) ; génome publié le 03/10.</li>
+</ul>
+<p>Le Pr Orsini a signalé le profil atypique à l'ARS le 26/09. Son serveur universitaire a été vidé le 05/10 à 08h40 ; le CNR a reçu une copie intégrale, hash identique, le même jour à 09h12. Liens d'intérêts déclarés : contrat de conseil avec Helvane.</p>`
+    },
+    {
+      id: "C07", type: "log", title: "Surveillance des eaux usées : station Les Salins",
+      source: "Régie des eaux, station d'épuration Les Salins (6 bassins versants Z1–Z6)", date: "Export du 24/11/2026",
+      unlock: 10, solo: false, tags: [],
+      body: `<p>Concentration normalisée de génome MX-9 (unités arbitraires/L). ND = non détecté. Z3 correspond à Môle Nord et La Darse.</p>
+<table><thead><tr><th>Date</th><th>Z1</th><th>Z2</th><th>Z3</th><th>Z4</th><th>Z5</th><th>Z6</th></tr></thead><tbody>
+<tr><td>12/09</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>14/09</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>15/09</td><td>ND</td><td>ND</td><td>1 200</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>16/09</td><td>ND</td><td>ND</td><td>4 800</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>17/09</td><td>ND</td><td>600</td><td>9 100</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>19/09</td><td>1 100</td><td>3 400</td><td>21 000</td><td>ND</td><td>ND</td><td>ND</td></tr>
+<tr><td>22/09</td><td>9 800</td><td>14 000</td><td>58 000</td><td>2 100</td><td>400</td><td>ND</td></tr>
+</tbody></table>
+<pre>[journal qualité] 15/09 06:10  Z3  alerte seuil bas  -> classée « bruit de fond »
+[journal qualité] 22/09 06:10  Z3  alerte critique -> transmission ARS 22/09 08:30
+[eau potable]     usine Ouest, 15/09 au 24/11 : 41 prélèvements, MX-9 non détecté</pre>
+<p>Le signal précède de sept jours le premier cas hospitalier confirmé. L'eau potable n'est pas contaminée.</p>`
+    },
+    {
+      id: "C08", type: "interview", title: "Audition d'Ibrahim Sellami",
+      source: "Lt Fabrice Gaudin, cellule Sentinelle", date: "28/11/2026 10h30",
+      unlock: 15, solo: false, tags: ["s4"],
+      body: `<p><b>Q.</b> Où étiez-vous le samedi 12 septembre ?<br><b>R.</b> Au Café du Môle, hall B du terminal, service de 16h à 22h. C'était le week-end de la Fête de la Mer, il y avait un monde fou.</p>
+<p><b>Q.</b> Avez-vous voyagé depuis juillet ? Connaissiez-vous un malade ?<br><b>R.</b> Non, jamais à l'étranger depuis cet été. Je n'ai connu aucun malade avant le mien.</p>
+<p><b>Q.</b> Quand êtes-vous tombé malade ?<br><b>R.</b> Fièvre le jeudi 17, j'ai encore travaillé le 16. Hospitalisé le 20, testé positif le 22.</p>
+<p><b>Q.</b> Avez-vous remarqué quelque chose d'inhabituel le 12 ?<br><b>R.</b> Vers 18h30, deux types en bleu de travail avec des masques sont passés par la porte du personnel, à côté du café. J'ai cru que c'était pour la clim. Un quart d'heure plus tard environ, la ventilation soufflait fort : les serviettes en papier volaient sur le comptoir. Ça s'est calmé avant 19h.</p>
+<p><b>Q.</b> Les avez-vous vus de près ?<br><b>R.</b> Un seul. Il avait un nœud tatoué au poignet, comme les gars de La Darse. Je n'ai pas fait attention.</p>
+<p><b>Q.</b> On vous appelle « patient zéro ».<br><b>R.</b> Je n'ai rien fait. Mon appartement a été saccagé le 3 octobre, ma mère n'ose plus sortir.</p>`
+    },
+    {
+      id: "C09", type: "data", title: "Traçage de contacts : les 60 premiers cas",
+      source: "ARS, équipe de traçage", date: "26/11/2026 16h00",
+      unlock: 15, solo: false, tags: ["s4"],
+      body: `<p>Questionnaires d'exposition des 60 premiers cas confirmés (22 au 27/09).</p>
+<table><thead><tr><th>Catégorie</th><th>Cas</th><th>Part</th></tr></thead><tbody>
+<tr><td>Présents au Terminal Môle Nord le 12/09, entre 17h30 et 21h00</td><td>47</td><td>78 %</td></tr>
+<tr><td>Contacts secondaires de ces 47 (foyer, travail)</td><td>11</td><td>18 %</td></tr>
+<tr><td>Non rattachés</td><td>2</td><td>3 %</td></tr>
+</tbody></table>
+<ul>
+<li>Parmi les 47 : 41 étaient dans le hall B, 4 dans le hall A, 2 aux restaurants du terminal.</li>
+<li>Début des symptômes : médiane le 16/09, étendue du 14 au 20/09.</li>
+<li>I. Sellami (hall B, service 16h–22h) a contaminé trois personnes de son foyer et deux collègues. Aucune de ses chaînes ne remonte à un cas antérieur à lui parmi ses contacts.</li>
+</ul>
+<p>Commentaire des épidémiologistes : une dissémination naturelle produirait des expositions étalées sur plusieurs semaines et plusieurs lieux. Ici, les expositions se concentrent sur un lieu et une fenêtre de trois heures. Le lieu exact et l'heure restent à établir.</p>`
+    },
+    {
+      id: "C10", type: "log", title: "Journal GTB / ventilation du Terminal Môle Nord",
+      source: "Gestion technique du bâtiment, export remis au juge d'instruction le 19/11 (copie du Lt Aït-Kaci)", date: "Extraits 08/09 et 12/09/2026",
+      unlock: 20, solo: false, tags: [],
+      body: `<p>Le terminal est exploité par la SEMPA. La maintenance CVC est confiée depuis le 01/09 à Nautilis Logistique (marché attribué sans appel d'offres le 28/08). Le compte « maint_nauti » a été créé le 03/09.</p>
+<pre>08/09 02:05:31  maint_nauti  LOGIN (local tech B)
+08/09 02:06:10  CTA-B  filtres : BYPASS ON
+08/09 02:09:44  CTA-B  soufflage hall B : forçage 100 %
+08/09 02:17:02  CTA-B  forçage OFF / BYPASS OFF
+08/09 02:19:58  maint_nauti  LOGOUT
+
+12/09 18:31:12  BADGE M-0457  local tech B  OUVERTURE
+12/09 18:38:07  CTA-B  filtres : BYPASS ON       (maint_nauti)
+12/09 18:41:20  CTA-B  soufflage hall B : forçage 100 %
+12/09 18:42:03  ALARME dP filtres bas  ACQUITTEE (maint_nauti)
+12/09 18:52:15  CTA-B  forçage OFF
+12/09 18:53:01  CTA-B  BYPASS OFF
+12/09 18:56:40  BADGE M-0457  local tech B  SORTIE</pre>
+<p>La CTA-B dessert le seul hall B (quai 7, embarquement et Café du Môle). Fréquentation du hall B entre 18h30 et 19h30 : environ 2 300 personnes (scans de billets). Aucun ordre de travail n'existe pour ces interventions.</p>`
+    },
+    {
+      id: "C11", type: "cctv", title: "Vidéosurveillance : accès technique du terminal, 12/09",
+      source: "SEMPA, caméras C14 (quai de service) et C17 (couloir technique)", date: "12/09/2026 18h20 – 19h00",
+      unlock: 20, solo: false, tags: [],
+      body: `<div class="photo">[C14, 18h22 : une fourgonnette blanche, logo « NAUTILIS LOGISTIQUE – CVC », plaque FR-228-TQ, se gare au quai de service. Deux hommes en combinaison bleue et casquette descendent. Chacun porte un masque respiratoire de type FFP3 et des gants. Ils sortent du véhicule une caisse grise de la taille d'une glacière.]</div>
+<div class="photo">[C17, 18h31 : l'individu 1 badge à la porte du local technique B, badge lisible « M-0457 ». L'individu 2 le suit avec la caisse. 18h36 : l'individu 1 manipule un boîtier fixé sur une gaine, tandis que l'individu 2 reste à la porte. Lors d'un réajustement de gant, l'individu 2 découvre, à l'intérieur du poignet gauche, un tatouage de nœud. 18h56 : ils ressortent, la caisse vide.]</div>
+<div class="photo">[C14, 18h58 : la fourgonnette quitte le quai. L'individu 1 est au volant. Il tousse à deux reprises dans son coude avant de démarrer. Le même véhicule était déjà passé le 08/09 à 02h02.]</div>
+<p>La plaque FR-228-TQ est enregistrée au nom de Nautilis Logistique SARL (siège à Port-Sérian, immatriculée le 12/08/2026). Le badge M-0457 a été délivré le 04/09 par la SEMPA à un agent de maintenance de ce sous-traitant. L'identité des deux hommes reste à établir.</p>`
+    },
+    {
+      id: "C12", type: "data", title: "Fadettes : le numéro « fantôme » et les quatre meurtres",
+      source: "Analyse téléphonique, cellule Sentinelle", date: "28/11/2026 15h00",
+      unlock: 25, solo: false, tags: ["s1","s3","s6"],
+      body: `<p>Numéros identifiés : <code>06 00 55 01 23</code> = Costa (téléphone saisi le 27/11) ; <code>06 00 72 18 55</code> = Valcourt ; <code>06 00 31 44 02</code> = Orsini ; <code>04 00 11 22 33</code> = Cabinet Delmas &amp; Associés (domiciliation de sociétés écrans) ; <code>06 00 55 09 17</code> = ligne prépayée activée le 05/08 sous fausse identité (le « fantôme »). Cette ligne n'a émis que 11 appels, tous vers Costa.</p>
+<table><thead><tr><th>Date, heure</th><th>De → Vers</th><th>Durée</th><th>Relais du fantôme</th></tr></thead><tbody>
+<tr><td>06/08 11h15</td><td>fantôme → Costa</td><td>2 min 10</td><td>Technopôle Sud</td></tr>
+<tr><td>11/09 16h40</td><td>fantôme → Costa</td><td>1 min 22</td><td>Technopôle Sud</td></tr>
+<tr><td>12/09 19h10</td><td>fantôme → Costa</td><td>0 min 30</td><td>Technopôle Sud</td></tr>
+<tr><td>15/09 21h05</td><td>fantôme → Costa</td><td>0 min 45</td><td>Cap Sérian</td></tr>
+<tr><td>10/10 20h48</td><td>Orsini → Valcourt</td><td>4 min 12</td><td></td></tr>
+<tr><td>10/10 21h22</td><td>fantôme → Costa</td><td>1 min 05</td><td>Technopôle Sud</td></tr>
+<tr><td>12/10 23h35</td><td>fantôme → Costa</td><td>0 min 28</td><td>Cap Sérian</td></tr>
+<tr><td>26/10 15h41</td><td>Delmas → Valcourt</td><td>6 min 02</td><td></td></tr>
+<tr><td>26/10 16h02</td><td>fantôme → Costa</td><td>1 min 30</td><td>Technopôle Sud</td></tr>
+<tr><td>30/10 10h05</td><td>fantôme → Costa</td><td>0 min 58</td><td>Cap Sérian</td></tr>
+<tr><td>06/11 18h02</td><td>fantôme → Costa</td><td>1 min 12</td><td>Cap Sérian</td></tr>
+<tr><td>18/11 12h05</td><td>Delmas → Valcourt</td><td>5 min 20</td><td></td></tr>
+<tr><td>18/11 12h30</td><td>fantôme → Costa</td><td>1 min 48</td><td>Technopôle Sud</td></tr>
+<tr><td>20/11 01h30</td><td>fantôme → Costa</td><td>0 min 40</td><td>Cap Sérian</td></tr>
+</tbody></table>
+<p><b>Co-localisation :</b> à chaque appel du fantôme, le téléphone personnel de Valcourt est rattaché au même relais, à moins de deux minutes près. Technopôle Sud dessert le campus de Helvane ; Cap Sérian, la villa de Valcourt. Le téléphone d'Orsini n'a jamais été en contact avec le fantôme ni avec Costa.</p>`
+    },
+    {
+      id: "C13", type: "message", title: "Messagerie chiffrée Costa ↔ Ferrand (extraction)",
+      source: "Extraction du téléphone de D. Costa, saisi lors de la perquisition du bar Le Cabestan", date: "Extraction du 28/11/2026",
+      unlock: 25, solo: false, tags: ["s2","s3"],
+      body: `<div class="msg"><b>Ferrand</b> 06/08, 16h02 — Le client a viré le premier tiers. On est dans le contrat. Rien aux matelots, tu gardes ça pour l'Équipage.</div>
+<div class="msg"><b>Costa</b> 11/09, 17h10 — Le colis est au hangar 14. Kévin et le petit font la livraison demain soir au Môle. Je reste à l'écart.</div>
+<div class="msg"><b>Costa</b> 15/09, 21h12 — Deuxième tiers reçu.</div>
+<div class="msg"><b>Costa</b> 20/09, 09h40 — Kévin tousse depuis trois jours, il a de la fièvre. Je le planque rue des Câbles.</div>
+<div class="msg"><b>Costa</b> 24/09, 08h05 — Kévin est mort ce matin. On le laisse comme un fix, une overdose de plus.</div>
+<div class="msg"><b>Costa</b> 12/10, 23h40 — La sanitaire est tombée. Propre. Le client veut que tout passe pour la guerre.</div>
+<div class="msg"><b>Costa</b> 26/10, 16h30 — Le flic des stups. Demain, parking, 21h45. Je mets le bleu.</div>
+<div class="msg"><b>Costa</b> 30/10, 10h20 — Troisième tiers reçu. Le client dit de continuer à brouiller avec les Faubourg.</div>
+<div class="msg"><b>Costa</b> 09/11, 07h45 — La comptable de la financière, c'est fait. Reste le technicien info, quand le client dira.</div>
+<div class="msg"><b>Ferrand</b> 20/11, 01h35 — Et alors ?</div>
+<div class="msg"><b>Costa</b> 20/11, 01h37 — Le dernier est fait. Le client ferme le robinet.</div>
+<p>Aucun message ne nomme le « client ». Les trois versements correspondent aux montants de 1,0 M€, 0,8 M€ et 0,6 M€ discutés dans d'autres fils.</p>`
+    },
+    {
+      id: "C14", type: "forensic", title: "Balistique et cordages : comparaison guerre / meurtres d'enquêteurs",
+      source: "Laboratoire de police scientifique, balistique et fibres", date: "26/11/2026 12h00",
+      unlock: 20, solo: false, tags: ["s5"],
+      body: `<table><thead><tr><th>Critère</th><th>6 fusillades de la guerre</th><th>4 meurtres d'enquêteurs</th></tr></thead><tbody>
+<tr><td>Lieu</td><td>Frontières et quartiers des gangs</td><td>Domiciles, parkings, quais, hors de tout territoire de gang</td></tr>
+<tr><td>Arme</td><td>7,62×39 et .45 ACP</td><td>9×19 mm : trois meurtres, même pistolet (CZ 75, marques d'éjecteur identiques) ; Benali : chute</td></tr>
+<tr><td>Revendication</td><td>Cordage rouge ou graffiti sous 24 h</td><td>Aucune ; cordage bleu, jamais publié</td></tr>
+<tr><td>Victimes</td><td>Membres de gangs</td><td>Fonctionnaires sans lien avec les gangs en dehors de leur enquête</td></tr>
+<tr><td>Mode opératoire</td><td>Tirs publics pour intimider</td><td>Discret, mise en scène, effacement des traces</td></tr>
+</tbody></table>
+<p><b>Cordage bleu :</b> polypropylène 10 mm. Les fragments des quatre scènes appartiennent au même lot B-5521. Ce lot figure sur une facture de la droguerie maritime Marine-Sud du 31/08 : une bobine de 200 m vendue à Nautilis Logistique (214,60 €).</p>
+<p>Aucune arme n'a été retrouvée. Les douilles de Taillefer, Montfort et Aït-Kaci sont en revanche identiques. Aucune douille de ce type n'a été relevée sur les six fusillades de la guerre.</p>`
+    },
+    {
+      id: "C15", type: "report", title: "Note financière inachevée de l'Inspectrice Montfort",
+      source: "Cellule de renseignement financier, copie serveur du 08/11", date: "06/11/2026 (dernière modification, 17h45)",
+      unlock: 30, solo: false, tags: ["s1","s2","s6"],
+      body: `<p>Schéma reconstitué à partir des déclarations de soupçon et des relevés bancaires obtenus.</p>
+<table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>
+<tr><td>04/08</td><td>Valcourt Capital → Ostrea Trading Ltd (Chypre), « honoraires de gestion »</td><td>3,4 M€</td></tr>
+<tr><td>05/08</td><td>Ostrea Trading → Nautilis Holdings (Malte)</td><td>3,2 M€</td></tr>
+<tr><td>06/08</td><td>Nautilis Holdings → Cabestan Services SARL (Lamaneurs), « prestations »</td><td>1,0 M€</td></tr>
+<tr><td>15/09</td><td>Idem</td><td>0,8 M€</td></tr>
+<tr><td>30/10</td><td>Idem</td><td>0,6 M€</td></tr>
+<tr><td>24/08–10/09</td><td>Ostrea Trading ouvre des ventes à découvert sur Groupe Portuaire Sérian et Atlantis Croisières</td><td>clôturées du 28/09 au 08/10 : gain ≈ 31,4 M€</td></tr>
+<tr><td>09/09</td><td>Nautilis Holdings achète 1 050 000 options d'achat sur Helvane Biologics (cours 11,40 €, strike 12 €)</td><td>2,1 M€ ; valeur au 06/11 (cours 83 €) ≈ 74,5 M€</td></tr>
+</tbody></table>
+<ul>
+<li>Cabestan Services est la société de façade des Lamaneurs.</li>
+<li>Nautilis Logistique SARL (créée le 12/08) est filiale de Nautilis Holdings. Les trois sociétés sont domiciliées au Cabinet Delmas &amp; Associés, conseil habituel de Valcourt Capital.</li>
+<li>Valcourt Capital détient 61 % de Helvane. Le cours est passé de 11,90 € le 02/10 à 83 € le 21/10, après l'autorisation de HV-312 (14/10) et la commande d'État (20/10).</li>
+<li>Honoraires versés par Helvane au Pr Orsini en 2026 : 180 000 €, déclarés.</li>
+</ul>
+<p>À faire : requérir l'identité du bénéficiaire final d'Ostrea. Droit de communication adressé à Valcourt Capital le 06/11.</p>`
+    },
+    {
+      id: "C16", type: "document", title: "Demande de brevet HV-312 : dossier obtenu sur réquisition",
+      source: "INPI, dossier remis au juge d'instruction", date: "Reçu le 24/11/2026",
+      unlock: 35, solo: false, tags: ["s1","s7"],
+      body: `<div class="stamp">DOSSIER CONFIDENTIEL — CONSULTATION JUDICIAIRE</div>
+<ul>
+<li><b>Titre :</b> inhibiteur de protéase pour virus respiratoire à ARN (HV-312).</li>
+<li><b>Déposant :</b> Helvane Biologics SA. <b>Date de dépôt : 03/08/2026.</b> Publication anticipée demandée par le déposant le 06/10.</li>
+<li><b>Inventeurs :</b> H. Valcourt ; M. Lorrain (inscrit comme employé, a quitté l'entreprise le 17/07).</li>
+</ul>
+<h4>Listage des séquences (annexe)</h4>
+<ul>
+<li>SEQ ID 7 : gène de la protéase du virus cible, 1 214 nucléotides.</li>
+<li>SEQ ID 9 : « marqueur de traçabilité », 18 nucléotides.</li>
+</ul>
+<h4>Comparaison avec le séquençage du CNR (rapport du 27/11)</h4>
+<table><thead><tr><th>Élément</th><th>Identité avec MX-9</th></tr></thead><tbody>
+<tr><td>SEQ ID 7</td><td>100 % sur 1 214 nt</td></tr>
+<tr><td>SEQ ID 9</td><td>100 % : correspond à la séquence de 18 nt non codante</td></tr>
+</tbody></table>
+<p>Première séquence de MX-9 : 24/09. Génome publié : 03/10. Le brevet a donc été déposé <b>cinquante-deux jours avant la première séquence connue</b>, et plus de cinq semaines avant le premier cas.</p>
+<p>Dans sa communication du 14/10, Helvane présente HV-312 comme un « candidat développé contre une famille de virus émergents ». Cette description ne peut pas expliquer l'identité parfaite avec un virus qui n'existait pas encore dans la nature.</p>`
+    },
+    {
+      id: "C17", type: "forensic", title: "Autopsie rétrospective : décès du 24/09 « overdose »",
+      source: "Dr P. Hérault, IML, dossier 26-1873", date: "27/11/2026 09h00",
+      unlock: 30, solo: false, tags: ["s3","s4"],
+      body: `<p>Défunt : Kévin Lopes, 22 ans, matelot des Lamaneurs (tatouage de nœud de chaise au poignet gauche), trouvé mort le jeudi 24/09 à 07h30 dans un squat de la rue des Câbles, une seringue à proximité. Autopsie du 25/09 : conclusion « overdose d'opioïdes », avec une mention d'œdème pulmonaire, sans enquête complémentaire (MX-9 n'était pas encore identifié).</p>
+<p>À la demande de la cellule Sentinelle, relecture et analyse des tissus conservés :</p>
+<ul>
+<li>Poumons : pneumonie interstitielle bilatérale sévère, antérieure à la prise de substance.</li>
+<li>PCR MX-9 sur tissu : positive, charge très élevée.</li>
+<li>Séquençage : <b>génotype G0</b>, racine de l'arbre (C06, échantillon K.L.).</li>
+<li>Toxicologie : fentanyl à dose possiblement létale, mais compatible avec une prise tardive, la détresse respiratoire étant déjà installée.</li>
+<li>Début de symptômes estimé entre le 15 et le 17/09. Sur les vêtements : fibres de combinaison de travail bleue.</li>
+</ul>
+<p><b>Rapprochement :</b> le dossier de Kévin Lopes figurait dans la liste de « décès respiratoires inexpliqués » que le Dr Benali avait demandé de réexaminer le 8/10. L'IML, saturé, n'a pu y procéder qu'après sa mort. Dans ses affaires : un badge SEMPA n° M-0457 au nom de « K. Lopes, Nautilis Logistique, agent CVC » et un contrat de travail Nautilis daté du 03/09. Lopes porte le génotype racine : il était à la source de l'exposition, avant Sellami (G1).</p>`
+    },
+    {
+      id: "C18", type: "log", title: "Accès laboratoire sécurisé Helvane et lecteurs de plaques",
+      source: "Helvane Biologics (réquisition) ; centre de supervision urbain (LAPI)", date: "29/07 – 09/08/2026",
+      unlock: 40, solo: false, tags: ["s1","s7","s6"],
+      body: `<h4>Contrôle d'accès, laboratoire de sécurité P3, campus Technopôle Sud</h4>
+<pre>09/08 22:12  Parking  entrée véhicule  (voir LAPI)
+09/08 22:36  BADGE L-0312  sas P3  ENTREE
+09/08 22:40  Congélateur F-04 (collection de référence)  OUVERTURE
+09/08 22:46  Congélateur F-04  FERMETURE
+09/08 22:51  BADGE L-0312  sas P3  SORTIE
+09/08 23:05  Parking  sortie véhicule</pre>
+<p>Le badge L-0312 appartient à Mathias Lorrain, qui a quitté Helvane le 17/07. Le badge n'avait pas été désactivé. Lorrain est parti pour Montréal le 20/07 (billet et contrôle aux frontières) ; il n'est pas revenu en France depuis.</p>
+<h4>Lecteurs automatiques de plaques (LAPI)</h4>
+<table><thead><tr><th>Date, heure</th><th>Plaque</th><th>Lieu</th></tr></thead><tbody>
+<tr><td>29/07 21h14</td><td>FR-412-VC (Tesla grise, immatriculée H. Valcourt)</td><td>Quai de la Darse</td></tr>
+<tr><td>09/08 22h12</td><td>FR-412-VC</td><td>Entrée campus Technopôle Sud</td></tr>
+<tr><td>09/08 23h05</td><td>FR-412-VC</td><td>Sortie campus Technopôle Sud</td></tr>
+</tbody></table>
+<p>Valcourt est docteur en virologie, avec une habilitation d'accès P3 au sein de Helvane. Aucun autre véhicule n'est entré dans le parking du laboratoire entre 20h00 et 23h30 le 09/08.</p>`
+    },
+    {
+      id: "C19", type: "document", title: "Carnet du Dr Nadia Benali",
+      source: "Carnet retrouvé dans son bureau à l'ARS", date: "22/09 – 11/10/2026",
+      unlock: 0, solo: true, tags: ["s6"],
+      body: `<p><b>22/09</b> — Alerte Z3. Le signal est là depuis une semaine, classé « bruit de fond ». Je reprends tout.</p>
+<p><b>29/09</b> — Les expositions des premiers cas viennent presque toutes du terminal. Samedi 12, hall B. Pas un cas, un événement.</p>
+<p><b>02/10</b> — Orsini : « Ce génome a des marques de laboratoire. » Il a l'air terrifié. Il me demande de ne pas citer son nom.</p>
+<p><b>05/10</b> — Il a vidé son serveur, puis déposé les fichiers au CNR. Il a eu peur d'être cambriolé.</p>
+<p><b>08/10</b> — Demande à l'IML : relire les décès respiratoires inexpliqués depuis le 10/09. Surtout un jeune de La Darse, mort le 24/09, « overdose ».</p>
+<p><b>09/10</b> — Qui peut posséder une souche de laboratoire ? Inventaire des labos P3 de la région : trois seulement. Helvane en est un.</p>
+<p><b>10/10</b> — Dîner avec Orsini. Je lui ai dit que je préparais une demande d'inventaire à Helvane. Il a pâli. Moto noire vue deux fois sous mes fenêtres.</p>
+<p><b>11/10</b> — Je finis le dossier demain pour le préfet.</p>`
+    },
+    {
+      id: "C20", type: "document", title: "Notes personnelles du Pr Lucien Orsini",
+      source: "Cahier saisi chez le Pr Orsini avec son accord", date: "24/09 – 25/11/2026",
+      unlock: 5, solo: true, tags: ["s6","s1"],
+      body: `<p><b>24/09</b> — Séquence de Sellami. Ce n'est pas un virus naturel, il y a une adaptation à la culture, et un motif de 18 nucléotides qui n'existe nulle part. Je pense à H.V. : son équipe sait faire cela, mais tant d'autres aussi.</p>
+<p><b>05/10</b> — Mon contrat avec Helvane m'oblige à tout leur déclarer. J'ai effacé mon serveur par peur de la clause, avant de me ressaisir et de tout envoyer au CNR. Honte.</p>
+<p><b>10/10</b> — Dîner avec Nadia B. Elle prépare une demande d'inventaire à Helvane. J'ai appelé H.V. pour le prévenir, comme mon contrat l'exige. Il a posé des questions précises : qui, quand, quoi d'autre elle savait. J'ai été trop bavard.</p>
+<p><b>13/10</b> — Nadia est morte. J'ai compris. Je n'ai plus appelé H.V. que par obligation. Je n'ai rien dit à personne.</p>
+<p><b>25/11</b> — J'ai tout remis à la police. Je ne sais pas si l'on me croira. J'ai servi de messager à un assassin sans le savoir.</p>`
+    },
+    {
+      id: "C21", type: "interview", title: "Audition d'un repenti : Tom Arnaud",
+      source: "Cdt Léa Roussel, cellule Sentinelle", date: "28/11/2026 20h00",
+      unlock: 15, solo: true, tags: ["s2","s3","s1"],
+      body: `<p><b>Q.</b> Qui êtes-vous ?<br><b>R.</b> Tom Arnaud, 19 ans, mousse devenu matelot chez les Lamaneurs. Je témoigne contre une protection.</p>
+<p><b>Q.</b> Le 12 septembre, au terminal ?<br><b>R.</b> Kévin m'a emmené. Bosco nous avait dit qu'on allait « assainir l'air » pour un contrat, 5 000 € chacun. On avait une caisse, des masques, des combinaisons « CVC ». Kévin faisait la manip, moi je gardais la porte.</p>
+<p><b>Q.</b> Ensuite ?<br><b>R.</b> Kévin a toussé quelques jours après, puis il est mort. Je suis tombé malade le 15, hospitalisé le 27. J'ai compris qu'on nous avait menti.</p>
+<p><b>Q.</b> Les meurtres d'enquêteurs ?<br><b>R.</b> C'est l'Équipage, sous Bosco. Le Capitaine donnait son accord. Bosco disait : « Le client veut du propre. » Le pistolet, un CZ, il le garde dans une boîte à outils au hangar 14.</p>
+<p><b>Q.</b> Qui est le client ?<br><b>R.</b> Je ne l'ai jamais rencontré. Fin juillet, chez Fanny, à La Darse, j'ai vu Ferrand et Bosco dîner avec un homme élégant, une cinquantaine d'années, cheveux gris. Il est parti dans une Tesla grise.</p>
+<p><b>Q.</b> Pourquoi parler ?<br><b>R.</b> Parce qu'ils nous ont envoyés respirer ce truc, Kévin et moi, sans nous le dire.</p>`
+    },
+    {
+      id: "C22", type: "message", title: "Courriel interne Helvane : capacité de production",
+      source: "Messagerie Helvane, saisie par réquisition", date: "28/07/2026",
+      unlock: 10, solo: true, tags: ["s1"],
+      body: `<div class="msg"><b>H. Valcourt → Directrice industrielle</b> 28/07, 18h12 — Nous devons pouvoir produire 2 millions de doses de HV-312 à partir du 15/10. Réservez la ligne de remplissage de la zone 3 et sécurisez les approvisionnements sans communiquer en externe.</div>
+<div class="msg"><b>Directrice industrielle → H. Valcourt</b> 29/07, 08h40 — Pour quel scénario de demande ? Le produit n'a pas fini sa phase 1 et aucune indication n'existe.</div>
+<div class="msg"><b>H. Valcourt → Directrice industrielle</b> 29/07, 08h52 — Un scénario d'urgence sanitaire à l'automne. Ne posez pas d'autre question par écrit.</div>
+<p>À cette date, aucun cas de MX-9 n'est connu. La capacité de production réservée correspond à la commande d'État du 20/10.</p>`
+    },
+    {
+      id: "C23", type: "report", title: "Modélisation : point source ou chaîne naturelle ?",
+      source: "Équipe de modélisation, ARS / université", date: "26/11/2026",
+      unlock: 20, solo: true, tags: ["s4"],
+      body: `<p>Question posée : le tout début de l'épidémie est-il compatible avec un cas importé qui contamine progressivement ?</p>
+<ul>
+<li>Hypothèse « importation d'un seul cas » : avec R0 = 3,2, le nombre de cas à J+10 serait de 3 à 8, et la courbe des eaux usées resterait plate pendant une semaine supplémentaire.</li>
+<li>Hypothèse « exposition simultanée » : l'ajustement le plus probable est <b>180 infections primaires (IC 130–230) le 12/09 entre 18h30 et 19h30</b> dans le hall B.</li>
+<li>Avec 2 300 personnes présentes, le taux d'attaque implicite est de 7,9 %, compatible avec un aérosol dans un volume ventilé.</li>
+<li>Le décalage entre le signal des eaux usées (15/09) et le 12/09 est cohérent avec le délai d'excrétion.</li>
+</ul>
+<p><b>Conclusion :</b> une chaîne naturelle est très improbable. La dynamique correspond à une dispersion volontaire en un lieu, et Ibrahim Sellami, exposé le 12/09 comme les autres, n'est qu'une personne infectée parmi 180.</p>`
+    },
+    {
+      id: "C24", type: "interview", title: "Audition du Dr Mathias Lorrain (visioconférence)",
+      source: "Cdt Léa Roussel, depuis Montréal", date: "26/11/2026 16h00",
+      unlock: 25, solo: true, tags: ["s7","s1"],
+      body: `<p><b>Q.</b> Pourquoi avez-vous quitté Helvane ?<br><b>R.</b> J'ai refusé de signer une dérogation de sécurité pour la collection de référence en juin. Valcourt m'a dit que j'étais « trop prudent ». Je suis parti le 17/07.</p>
+<p><b>Q.</b> Votre badge a été utilisé le 9 août.<br><b>R.</b> Pas par moi, j'étais à Montréal. J'ignorais qu'il n'était pas désactivé. Seuls Valcourt et deux autres personnes avaient les droits pour ouvrir F-04, et les deux autres étaient en congé.</p>
+<p><b>Q.</b> Le brevet HV-312 porte votre nom.<br><b>R.</b> Je n'ai travaillé que sur une plateforme générique d'inhibiteurs de protéase. Les séquences précises ne figuraient pas dans mon travail. Mon nom a été conservé après mon départ.</p>
+<p><b>Q.</b> Vous avez des craintes ?<br><b>R.</b> Oui. Je n'ai pas osé parler plus tôt.</p>`
+    }
+  ],
+  questions: [
+    {
+      id: "q1", q: "Les quatre assassinats d'enquêteurs relèvent-ils de la guerre des gangs ou d'une opération ciblée ?", pts: 14,
+      options: [
+        {v:"war", l:"Épisodes de la guerre Lamaneurs / Frères du Faubourg, au même titre que les fusillades"},
+        {v:"targeted", l:"Opération ciblée commandée de l'extérieur, déguisée en épisodes de la guerre des gangs"},
+        {v:"revenge", l:"Vengeance de trafiquants contre les services stups et financiers, sans lien avec l'épidémie"},
+        {v:"dissident", l:"Initiative d'une cellule dissidente des Lamaneurs, sans commanditaire extérieur"},
+        {v:"lone", l:"Série de crimes d'un tueur isolé, sans rapport avec les gangs ni l'épidémie"}
+      ],
+      answer: "targeted"
+    },
+    {
+      id: "q2", q: "Qui est le commanditaire, celui qui a financé et ordonné toute l'opération ?", pts: 16,
+      options: [
+        {v:"s1", l:"Hadrien Valcourt"},
+        {v:"s2", l:"Joseph Ferrand"},
+        {v:"s3", l:"Dario Costa"},
+        {v:"s4", l:"Ibrahim Sellami"},
+        {v:"s5", l:"Roméo Tavares"},
+        {v:"s6", l:"Pr Lucien Orsini"},
+        {v:"s7", l:"Dr Mathias Lorrain"}
+      ],
+      answer: "s1"
+    },
+    {
+      id: "q3", q: "Quels membres du gang sont responsables de l'exécution (dirigeant et décideur) ?", pts: 12,
+      options: [
+        {v:"s1", l:"Hadrien Valcourt"},
+        {v:"s2", l:"Joseph Ferrand, le Capitaine"},
+        {v:"s3", l:"Dario Costa, le Second"},
+        {v:"s4", l:"Ibrahim Sellami"},
+        {v:"s5", l:"Roméo Tavares"},
+        {v:"s6", l:"Pr Lucien Orsini"},
+        {v:"s7", l:"Dr Mathias Lorrain"}
+      ],
+      multi: true, answers: ["s2","s3"]
+    },
+    {
+      id: "q4", q: "Qui est le premier cas documenté (génotype racine) de l'épidémie ?", pts: 12,
+      options: [
+        {v:"lopes", l:"Kévin Lopes, matelot des Lamaneurs mort le 24/09, classé overdose"},
+        {v:"sellami", l:"Ibrahim Sellami, serveur du Café du Môle, premier cas confirmé"},
+        {v:"imported", l:"Un voyageur arrivé par ferry depuis l'étranger (cas importé)"},
+        {v:"chu", l:"Un soignant du CHU Saint-Aubin (infection nosocomiale)"},
+        {v:"animal", l:"Un employé d'un entrepôt frigorifique contaminé par un animal"}
+      ],
+      answer: "lopes"
+    },
+    {
+      id: "q5", q: "Comment et où le virus a-t-il été introduit dans la ville ?", pts: 12,
+      options: [
+        {v:"hvac", l:"Dispersion volontaire par la ventilation (CTA-B) du hall B du Terminal Môle Nord"},
+        {v:"water", l:"Contamination du réseau d'eau potable à la station Les Salins"},
+        {v:"ferry", l:"Cas importé arrivé par ferry puis diffusion progressive"},
+        {v:"leak", l:"Fuite accidentelle d'un laboratoire privé du Technopôle Sud"},
+        {v:"hospital", l:"Foyer nosocomial initial au CHU Saint-Aubin"},
+        {v:"market", l:"Zoonose depuis le marché de gros de la Zone industrielle Est"}
+      ],
+      answer: "hvac"
+    },
+    {
+      id: "q6", q: "Quel est le mobile de l'opération ?", pts: 12,
+      options: [
+        {v:"profit", l:"Profit : ventes à découvert, options sur Helvane, antiviral breveté, commande d'État ; éliminer ceux qui remontaient à l'origine"},
+        {v:"gangwar", l:"Gagner la guerre contre les Frères du Faubourg et contrôler tout le port"},
+        {v:"revenge", l:"Vengeance de l'ancien directeur R&D contre son ancien employeur"},
+        {v:"terror", l:"Acte de terrorisme idéologique contre la ville"},
+        {v:"extort", l:"Extorsion de l'État par des trafiquants menaçant de nouvelles contaminations"}
+      ],
+      answer: "profit"
+    },
+    {
+      id: "q7", q: "Comment les coupables ont-ils trompé tout le monde ?", pts: 12,
+      options: [
+        {v:"camouflage", l:"Meurtres maquillés en épisodes de la guerre des gangs, tandis que Sellami était désigné patient zéro"},
+        {v:"alibi", l:"Alibis solides fournis par des témoins de l'hôpital et du laboratoire"},
+        {v:"hacking", l:"Falsification des analyses du CNR par intrusion informatique"},
+        {v:"double", l:"Utilisation d'un sosie de Valcourt pour les rencontres avec le gang"},
+        {v:"anonymous", l:"Aucune dissimulation : les enquêteurs ont négligé les indices"}
+      ],
+      answer: "camouflage"
+    },
+    {
+      id: "q8", q: "Quand et à quelle heure environ le virus a-t-il été dispersé ?", pts: 10,
+      options: [
+        {v:"sat", l:"Samedi 12/09, vers 18h40"},
+        {v:"mon", l:"Lundi 14/09, vers 19h"},
+        {v:"thu", l:"Jeudi 24/09, vers 07h30"},
+        {v:"sat5", l:"Samedi 05/09, vers 20h"},
+        {v:"fri", l:"Vendredi 18/09, vers 02h"}
+      ],
+      answer: "sat"
+    }
+  ],
+  hints: {
+    q1: ["Comparez, critère par critère, les fusillades de la guerre et les quatre meurtres d'enquêteurs (lieu, arme, revendication, victimes).", "Les quatre meurtres ont lieu hors territoire, avec un cordage bleu du même lot, sans revendication, un CZ 75 absent de la guerre, et selon Costa « le client veut que ça passe pour la guerre »."],
+    q2: ["Suivez le « fantôme » : qui est en contact avec lui, et dans quel ordre, avant chaque meurtre ?", "Valcourt reçoit un appel (Orsini ou Delmas), puis la ligne jetable appelle Costa depuis le même relais que son téléphone. Cela s'ajoute à l'argent (C15), au brevet (C16) et à la plaque (C18)."],
+    q3: ["Qui donne des ordres au sein des Lamaneurs, et qui les exécute ?", "Costa commande l'Équipage et reçoit le fantôme ; Ferrand valide et encaisse les tiers du contrat (C13)."],
+    q4: ["Cherchez l'échantillon de génotype G0 qui précède celui du premier cas confirmé.", "Sellami est en G1 (une mutation de plus). Le plus ancien G0 documenté est K.L., c'est-à-dire Kévin Lopes, mort le 24/09 (C06, C17, C13)."],
+    q5: ["Croisez les eaux usées, le traçage de contacts et le journal du terminal.", "Le signal apparaît en Z3 le 15/09, 78 % des premiers cas étaient au terminal le 12/09, et le journal GTB montre un forçage de la CTA-B du hall B (C07, C09, C10)."],
+    q6: ["Regardez qui a gagné de l'argent, et qui a été tué après avoir ouvert une enquête.", "Ventes à découvert avant l'épidémie, options sur Helvane, brevet antérieur à la première séquence, commande d'État. Les quatre victimes approchaient chacune une partie de la vérité."],
+    q7: ["Pourquoi la préfecture croit-elle à une guerre ? Et pourquoi la presse accuse-t-elle Sellami ?", "Les meurtres imitent la signature (nœud) des Lamaneurs pendant la vraie guerre, et le premier cas confirmé a été pris pour le premier cas réel. L'autopsie de Lopes et la génomique changent la lecture."],
+    q8: ["Les eaux usées donnent une borne basse ; le journal de ventilation, l'heure précise.", "Pas de signal le 14/09, premier signal le 15/09 en Z3, bypass des filtres le 12/09 à 18h38, forçage de 18h41 à 18h52."]
+  },
+  solution: `<p><b>Coupable principal : Hadrien Valcourt</b>, PDG de Helvane Biologics et de Valcourt Capital. <b>Exécutants : les Lamaneurs</b>, sur ordre de Joseph Ferrand, avec Dario Costa et l'Équipage pour les assassinats. <b>Mobile :</b> profit massif (antiviral breveté d'avance, ventes à découvert, options sur Helvane, commande d'État) et élimination de ceux qui approchaient de l'origine du virus.</p>
+<h4>Chronologie</h4>
+<ul>
+<li>28/07 : Valcourt fait réserver une capacité de 2 millions de doses (C22). 29/07 : dîner avec Ferrand et Costa à La Darse, plaque Tesla relevée (C21, C18).</li>
+<li>03/08 : dépôt du brevet HV-312 avec la séquence de MX-9 (C16). 04–06/08 : fonds vers Ostrea, Nautilis, puis Cabestan Services (C15). 05/08 : activation de la ligne « fantôme » (C12).</li>
+<li>09/08 : accès au congélateur F-04 avec le badge de Lorrain, absent ; plaque de Valcourt sur place (C18).</li>
+<li>08/09 : répétition sans agent sur la ventilation ; 12/09, 18h31–18h56 : Lopes et Arnaud, en tenue Nautilis, forcent la CTA-B du hall B (C10, C11, C13, C21). Environ 180 infections primaires (C23).</li>
+<li>15/09 : premier signal en Z3 (C07). 17–22/09 : Sellami, infecté le 12/09, tombe malade (C08). 24/09 : Lopes meurt, classé « overdose » (C13, C17).</li>
+<li>12/10, 27/10, 09/11, 20/11 : quatre assassinats, chacun précédé d'une chaîne d'appels Orsini ou Delmas, Valcourt, fantôme, Costa (C12).</li>
+</ul>
+<h4>Guerre ou opération ciblée ?</h4>
+<p>Ciblée. Les fusillades de la vraie guerre (C05) sont publiques, à la frontière des territoires, au 7,62 ou au .45, avec cordage rouge ou graffiti. Les meurtres d'enquêteurs (C03, C14) ont lieu hors territoire, au CZ 75 ou en mise en scène, sans revendication, avec un cordage bleu du lot B-5521 vendu à Nautilis Logistique. Costa l'écrit : « le client veut que tout passe pour la guerre » (C13). Tavares, qui avait un mobile contre Taillefer, est sous bracelet aux quatre heures (C05).</p>
+<h4>Vecteur et premier cas</h4>
+<p>Pas l'eau potable (C07). Une seule introduction (C06 : lignées dérivant de G0, marqueurs de culture, séquence de 18 nt) ; 78 % des premiers cas sont au terminal le 12/09 (C09) ; bypass des filtres et forçage de la CTA-B de 18h38 à 18h52 (C10). Le premier cas documenté est Kévin Lopes (G0), mort le 24/09 ; Sellami (G1) n'est qu'une victime exposée le même soir (C06, C17, C08, C23). Les marqueurs du virus coïncident à 100 % avec les séquences du brevet déposé le 03/08, 52 jours avant la première séquence connue (C16).</p>
+<h4>Fausses pistes</h4>
+<ul>
+<li><b>Sellami</b> : patient zéro apparent, mais descendant de G0 et simple témoin des deux hommes en combinaison (C06, C08).</li>
+<li><b>Tavares et la guerre</b> : réelle, mais sans rapport avec les meurtres ; alibis par bracelet (C05, C14).</li>
+<li><b>Orsini</b> : liens financiers avec Helvane, serveur vidé et appels à Valcourt. Mais il a sauvegardé les fichiers au CNR le même jour (C06), n'a jamais appelé le fantôme ni Costa (C12), et a alerté Valcourt par obligation contractuelle sans savoir (C20).</li>
+<li><b>Lorrain</b> : son badge sert le 9/08 mais il est à Montréal, et le seul véhicule présent est celui de Valcourt (C18, C24). Il a été utilisé comme couverture.</li>
+</ul>
+<p>Les quatre enquêteurs ont été tués après avoir fait un pas vers la vérité : l'épidémiologiste vers l'origine artificielle, le commandant des stups vers Nautilis, l'inspectrice vers l'argent de Valcourt, le lieutenant vers les journaux du terminal.</p>`
+});
+
+window.PEG_CASES = window.PEG_CASES || [];
+window.PEG_CASES.push({
+  id: "cyber",
+  num: "2026-0710",
+  name: "Zero Day",
+  tag: "CYBERCRIMINALITÉ · RANÇONGICIEL",
+  teaser: "Un sous-traitant spatial pillé, un hôpital paralysé, un entrepôt dévalisé : trois attaques en cinq semaines. Un célèbre groupe de rançongiciel revendique, mais les journaux techniques racontent une autre histoire.",
+  place: "Valmont (ville fictive) — Section cybercriminalité, PJ",
+  briefing: [
+    "Valmont, lundi 16 novembre 2026. En cinq semaines, trois organisations de la région ont été frappées par des cyberattaques : Aérolis Instruments, sous-traitant d'un programme d'instrument scientifique pour une agence spatiale partenaire ; le Centre Hospitalier Régional de Valmont (CHRV), paralysé par un rançongiciel ; et le logisticien Logivalmont, victime d'un virement frauduleux puis du vol de 18 palettes de matériel électronique. La presse a baptisé l'affaire « Zero Day ».",
+    "Le Commandant Hélène Rivière, de la Section cybercriminalité de la PJ, vous confie les trois procédures, désormais regroupées sous le numéro 2026-0710. Un groupe de rançongiciel connu, SABLE VIPER, a revendiqué l'attaque de l'hôpital. Les victimes, le laboratoire IT de la police et plusieurs opérateurs (hébergeurs, banques, plateformes d'échange de cryptomonnaies) ont répondu à vos réquisitions.",
+    "Votre mission : établir si les trois attaques sont liées, comprendre comment l'attaquant a opéré et, surtout, déterminer QUI se cache derrière. Prenez garde : un indicateur technique isolé peut être falsifié, planté ou mal interprété. Seul le croisement des sources est fiable."
+  ],
+  suspects: [
+    {id:"s1", name:"Damien Roche", age:44, role:"Administrateur systèmes senior, Aérolis Instruments", desc:"Connexions administrateur nocturnes et copie de données sur une clé USB la veille de la détection. Candidat malheureux au poste de RSSI en 2025."},
+    {id:"s2", name:"Viktor Sorokin", age:34, role:"Alias « Vesper », affilié présumé du groupe SABLE VIPER", desc:"Fiché pour deux rançongiciels antérieurs en Europe. Son groupe revendique l'attaque du CHRV sur son site de fuite."},
+    {id:"s3", name:"Bastien Lemaire", age:29, role:"Technicien support N2, Synaptis Services (prestataire du CHRV et de Logivalmont)", desc:"Assure l'astreinte informatique de deux des victimes. Ses identifiants figurent dans une fuite de données publique."},
+    {id:"s4", name:"Dr Clara Weiss", age:36, role:"Chercheuse en cybersécurité, université de Valmont", desc:"Auteure de travaux critiques sur la sécurité des hôpitaux. Ses scans de ports apparaissent dans les journaux de plusieurs victimes."},
+    {id:"s5", name:"Marc Delorme", age:39, role:"Consultant indépendant, ancien ingénieur systèmes chez Synaptis Services", desc:"A quitté Synaptis en mars 2026 et dirige depuis avril une micro-société de conseil. A effectué une mission d'une journée au CHRV fin octobre."},
+    {id:"s6", name:"Hugo Perrin", age:31, role:"Chef d'équipe de nuit, entrepôt Logivalmont", desc:"Présent sur le quai pendant l'enlèvement frauduleux. A déposé 9 800 € en espèces sur son compte une semaine avant les faits."},
+    {id:"s7", name:"Camille Aubert", age:33, role:"Comptable fournisseurs, Logivalmont", desc:"A validé le virement de 386 400 € vers un faux RIB. Affirme avoir agi sur la foi d'un e-mail du fournisseur."}
+  ],
+  pieces: [
+    {
+      id: "Z01", type: "report", title: "Synthèse de la Section : trois attaques, un dossier",
+      source: "Cmdt H. Rivière, Section cybercriminalité", date: "16/11/2026 08h30",
+      unlock: 0, solo: false, tags: [],
+      body: `<p>Trois procédures initialement distinctes ont été jointes le 09/11 après la découverte de recoupements d'indicateurs techniques. Toutes les heures du dossier sont en heure légale de Paris (CEST = UTC+2 jusqu'au 25/10/2026 ; CET = UTC+1 ensuite), sauf mention contraire.</p>
+<table><thead><tr><th>Dates</th><th>Victime</th><th>Faits</th><th>Préjudice</th><th>Revendication</th></tr></thead><tbody>
+<tr><td>06 → 14/10</td><td>Aérolis Instruments SAS</td><td>Intrusion, exfiltration de 2,3 Go : télémétrie de bancs d'essai et plans de l'instrument SPX-3 (projet HALCYON)</td><td>Propriété intellectuelle, contrat menacé</td><td>Aucune ; offre de vente sur un forum clandestin</td></tr>
+<tr><td>03/11, 02h14</td><td>CHRV</td><td>Rançongiciel sur 187 serveurs, vol de 41 212 dossiers patients, chantage</td><td>5 jours en mode dégradé ; rançon demandée 28 BTC, 6 BTC versés le 06/11</td><td>« SABLE VIPER » (site de fuite)</td></tr>
+<tr><td>03 → 06/11</td><td>Logivalmont SA</td><td>Virement frauduleux de 386 400 € (05/11) ; détournement de 18 palettes (06/11) ; 212 cartes bancaires de la régie du CHRV utilisées (94 300 €)</td><td>≈ 2,2 M€ au total</td><td>Aucune</td></tr>
+</tbody></table>
+<h4>Points acquis</h4>
+<ul>
+<li>L'éditeur de l'appliance VPN confirme que le matériel d'Aérolis était à jour : aucune vulnérabilité inconnue (« zero-day ») n'a été exploitée. Le nom médiatique de l'affaire est trompeur.</li>
+<li>Le nombre exact de serveurs chiffrés (187) n'a été communiqué ni à la presse ni aux prestataires.</li>
+<li>Une publication non authentifiée, attribuée à l'administrateur de SABLE VIPER, contesterait la revendication.</li>
+</ul>
+<p>Questions ouvertes : les trois attaques sont-elles l'œuvre d'un même opérateur ? Comment est-il entré chez chacune des victimes ? Qui est-il ?</p>`
+    },
+    {
+      id: "Z02", type: "log", title: "Alertes SIEM Aérolis (06 → 14/10)",
+      source: "SIEM Aérolis, export du SOC (RSSI C. Beaumont)", date: "06/10 → 14/10/2026",
+      unlock: 0, solo: false, tags: ["s1","s4"],
+      body: `<p>Extrait des alertes corrélées par le SIEM d'Aérolis. Horodatages en CEST (UTC+2). Les identifiants de techniques ATT&amp;CK sont ceux affectés par les règles de détection.</p>
+<pre>ID      HORODATAGE      SÉV   RÈGLE (ATT&amp;CK)                       HÔTE / COMPTE        DÉTAIL
+A-0840  03/10 13:05:14  BAS   Scan externe (T1595)                  pare-feu périm.      203.0.113.50 : bannières 3389/443, UA « research-scan, contact abuse@univ-valmont.example »
+A-0911  06/10 09:11:40  MOY   Ajout d'un 2e facteur (T1098.005)     SSO / l.marechal     Nouvelle application TOTP, IP 192.0.2.88
+A-0912  07/10 08:41:22  MOY   VPN depuis IP rare (T1078)            VPN / l.marechal     IP 192.0.2.88 (VPN commercial) ; session locale parallèle
+A-0927  09/10 11:12:03  HAUT  Rafale de tickets TGS RC4 (T1558.003) WS-MARECHAL          14 demandes de tickets de service en 3 s
+A-0928  09/10 17:42:09  HAUT  Compte de service interactif (T1078.002) svc_sy_backup      Session via pool VPN, privilèges spéciaux (4672)
+A-0951  12/10 09:02:31  MOY   RDP latéral (T1021.001)               SRV-FILE-ING         Source 10.20.250.14 (pool VPN)
+A-0960  13/10 02:47:05  HAUT  Admin hors horaires + USB (T1052.001) WS-ROCHE / d.roche   14,2 Go écrits sur USB-SEC-014
+A-0991  14/10 07:50:18  CRIT  Tunnel DNS suspecté (T1071.004)      SRV-FILE-ING         4,6 M requêtes TXT vers *.sync.telemetrie-cdn.example depuis le 12/10 23:10
+</pre>
+<p>Notes du SOC : l'alerte A-0840 provient du réseau de l'université de Valmont ; aucune tentative d'authentification n'y est associée. L'alerte A-0960 est la seule impliquant un administrateur interne ; elle a été signalée à la RSSI le matin même. L'ingénieure L. Maréchal, titulaire du compte de l'alerte A-0912, était physiquement présente sur site à 08h41 le 07/10.</p>`
+    },
+    {
+      id: "Z03", type: "message", title: "E-mail d'hameçonnage et domaine typosquatté",
+      source: "Laboratoire IT, P. Tessier", date: "Reçu le 06/10/2026 08h57 (analysé le 15/10)",
+      unlock: 0, solo: false, tags: ["s5"],
+      body: `<p>Message reçu par Lucie Maréchal, ingénieure d'essais chez Aérolis. En-têtes conservés, corps résumé.</p>
+<pre>Received: from mail.aerolis-instrurnents.example (mail.aerolis-instrurnents.example [198.51.100.24])
+  by mx.aerolis-instruments.example (MX Aérolis) with ESMTPS; Tue, 6 Oct 2026 08:57:20 +0200
+Received: from [10.8.0.2] (unknown [198.51.100.23])
+  by mail.aerolis-instrurnents.example (Postfix) with ESMTPSA; Tue, 6 Oct 2026 08:57:14 +0200
+Authentication-Results: mx.aerolis-instruments.example;
+  spf=pass smtp.mailfrom=aerolis-instrurnents.example;
+  dkim=pass header.d=aerolis-instrurnents.example; dmarc=pass
+From: Fabrice Dumas &lt;f.dumas@aerolis-instrurnents.example&gt;
+Date: Tue, 6 Oct 2026 08:57:14 +0200
+Subject: Revue de conception SPX-3 : CR + actions (HALCYON)
+X-Mailer: Mozilla Thunderbird (fr)
+</pre>
+<p><b>Lecture technique.</b> Le domaine d'expédition remplace « m » par « rn » (<i>typosquatting</i> : « instrurnents »). SPF et DKIM sont au vert, mais pour le domaine de l'attaquant, qui contrôle sa propre zone DNS : ces résultats ne prouvent donc aucune légitimité. Le champ Date indique +0200, l'heure légale de Paris à cette date. Le premier saut SMTP provient de 198.51.100.23.</p>
+<p><b>Leurre.</b> Le message reprend le gabarit interne « CR-Rev-v4 », la signature « Bien cordialement, FD » propre à F. Dumas, et mentionne l'action n°7 (dérogation thermique TV-2), information non publique. Le lien mène à une fausse page d'authentification SSO.</p>
+<p><b>WHOIS / RDAP.</b> Domaine créé le 02/10/2026 à 21h48 UTC chez le registrar RegiNova, coordonnées masquées. Réquisition : compte client RN-5521-X, paiement en cryptomonnaie. Résolution DNS : MX et A vers 198.51.100.24.</p>`
+    },
+    {
+      id: "Z04", type: "report", title: "Rapport DFIR Aérolis : de l'hameçonnage à l'exfiltration",
+      source: "Laboratoire IT, P. Tessier / RSSI C. Beaumont", date: "15/10/2026",
+      unlock: 8, solo: false, tags: ["s1","s5"],
+      body: `<h4>Chaîne d'attaque reconstituée (horaires CEST)</h4>
+<ol>
+<li><b>Accès initial</b> : acquisition du domaine typosquatté le 02/10 (T1583.001), spearphishing par lien le 06/10 à 08h57 (T1566.002). Le proxy web montre un clic de L. Maréchal à 09h03 sur une page relayant l'authentification en temps réel (adversary-in-the-middle, vol de session T1539).</li>
+<li><b>Persistance d'accès</b> : à 09h11, ajout d'un second facteur MFA contrôlé par l'attaquant (T1098.005). Première connexion VPN le 07/10 à 08h41 (T1078).</li>
+<li><b>Découverte</b> les 07 et 08/10 : énumération du domaine et des partages (T1087, T1018).</li>
+<li><b>Élévation de privilèges</b> le 09/10 : à 11h12, Kerberoasting (T1558.003) : 14 tickets de service chiffrés en RC4 demandés en 3 secondes, dont celui du compte svc_sy_backup. Craqué hors ligne ; connexion du compte à 17h42 (T1078.002). Ce compte hérité de l'ancien prestataire est administrateur de domaine par imbrication de groupes et n'a jamais changé de mot de passe.</li>
+<li><b>Mouvement latéral</b> le 12/10 à 09h02 par RDP vers SRV-FILE-ING (T1021.001) ; collecte puis archive chiffrée de 2,3 Go (T1560.001) à 13h55.</li>
+<li><b>Persistance et C2</b> : DLL svc_upd.dll chargée par détournement d'ordre de recherche (T1574.002) ; balise HTTPS vers 198.51.100.23:443 toutes les 60 s, gigue de 20 % (T1071.001).</li>
+<li><b>Exfiltration</b> : tunnel DNS (T1048.003) du 12/10 23h10 au 14/10 04h30, soit 29 h, 4,6 M de requêtes TXT.</li>
+</ol>
+<h4>Rythme de l'opérateur</h4>
+<p>Les 107 commandes saisies à la main s'étalent entre 08h24 et 18h41, avec une pause constante vers 12h30–14h00 et aucune activité les 10 et 11/10, alors que le tunnel DNS tournait en automatique.</p>
+<h4>Cas de l'alerte A-0960 (D. Roche)</h4>
+<p>La copie de 14,2 Go sur USB-SEC-014 le 13/10 à 02h47 correspond à la demande de changement CHG-2209 (migration de SRV-TEST-02, validée par la RSSI). L'arbre de processus EDR montre une copie de configurations ; le contenu ne comporte aucun fichier SPX-3. La clé, chiffrée et inventoriée, a été remise à la RSSI le 13/10 à 08h10.</p>`
+    },
+    {
+      id: "Z05", type: "document", title: "Note de rançon du CHRV et revendication SABLE VIPER",
+      source: "DSI du CHRV ; capture du site de fuite par la Section", date: "03/11/2026 02h14 (note) — 09h30 (site de fuite)",
+      unlock: 0, solo: false, tags: ["s2"],
+      body: `<p>Fichier déposé sur chaque serveur chiffré (extension .sable_locked). Reproduit tel quel, sans correction.</p>
+<blockquote>!!! ALL YOUR FILES ARE ENCRYPTED BY SABLE VIPER !!!<br>
+Your network was penetrated and all sensible datas of patients (41 212 files) are copied by us. Actually your servers are locked. Backups was deleted.<br>
+We are not interested to harm patients. We want only money. If you contact police or recovery company we will eventually publish all informations.<br>
+You have 72 hours to open negotiation or price is doubled. Price is 28,0 BTC. Deadline 06/11/2026 12h00 CET.<br>
+To contact us: open Tor browser, go to link and enter your key. Do not try to decrypt by yourself, you can lost your files.<br>
+Test decryption : 2 small files, free.</blockquote>
+<div class="stamp">SCELLÉ CHRV-03</div>
+<p><b>Site de fuite.</b> À 09h30 le même jour, une fiche « CHRV — France » apparaît sur le site du groupe, avec bannière habituelle, compte à rebours, un échantillon « preuve_CHRV.pdf » et un fichier « README_PROOF.docx » censé détailler la compromission. La fiche ne comporte pas d'identifiant d'affilié.</p>
+<p>Le groupe SABLE VIPER est connu pour 14 attaques depuis 2024 dans le secteur de la santé et de l'industrie. Son modèle économique repose sur des affiliés qui louent son chiffreur.</p>`
+    },
+    {
+      id: "Z06", type: "report", title: "Expertise linguistique de la note de rançon",
+      source: "Mme I. Valade, linguiste judiciaire", date: "10/11/2026",
+      unlock: 12, solo: false, tags: ["s2","s5","s3"],
+      body: `<p>Comparaison de la note du CHRV avec les 9 notes antérieures authentifiées du groupe SABLE VIPER (archives du CERT).</p>
+<table><thead><tr><th>Passage de la note</th><th>Présent dans les notes antérieures ?</th><th>Particularité</th></tr></thead><tbody>
+<tr><td>« All your files are encrypted by… », « Price is… », « Backups was deleted », « you can lost your files »</td><td>Oui, 9 sur 9</td><td>Omission d'articles, erreurs de conjugaison typiques d'un locuteur slave : modèle copié, pas écrit par l'auteur</td></tr>
+<tr><td>« all sensible datas of patients »</td><td>Non</td><td>« sensible » (français « sensible » pour <i>sensitive</i>) ; « datas » pluriel francisé</td></tr>
+<tr><td>« Actually your servers are locked »</td><td>Non</td><td>« Actually » employé au sens de « actuellement » : faux ami français</td></tr>
+<tr><td>« we will eventually publish »</td><td>Non</td><td>« eventually » au sens d'« éventuellement » : faux ami français</td></tr>
+<tr><td>« all informations »</td><td>Non</td><td>Pluriel calqué sur le français</td></tr>
+<tr><td>« 12h00 CET », « 28,0 BTC », « 06/11/2026 »</td><td>Non</td><td>Format horaire en « h », virgule décimale, date jour/mois : usages francophones</td></tr>
+</tbody></table>
+<p>Observation complémentaire : la ponctuation comporte des espaces insécables avant les signes doubles (« : », « ! »), automatisme du correcteur de Word configuré en français.</p>
+<p><b>Conclusion.</b> Deux couches se superposent : un habillage slave copié de notes authentiques, et un texte original rédigé par une personne dont le français est la langue maternelle ou dominante. Le texte n'est pas compatible avec un auteur russophone. Cette analyse ne désigne personne ; elle écarte une origine.</p>`
+    },
+    {
+      id: "Z07", type: "message", title: "Journal de négociation sur le portail de l'attaquant",
+      source: "Société de négociation mandatée par l'assureur du CHRV", date: "03/11 → 12/11/2026",
+      unlock: 14, solo: false, tags: ["s2","s5"],
+      body: `<p>Extraits horodatés (heure de Paris) du chat du portail Tor. « OP » désigne l'opérateur de l'attaquant ; « NEG » le négociateur.</p>
+<div class="msg"><b>NEG</b> 03/11 08h55 : Bonjour. Nous demandons une preuve de déchiffrement et la liste des données copiées.</div>
+<div class="msg"><b>OP</b> 03/11 09h41 : Test files decrypted. Price is 28,0 BTC. Actually no discount.</div>
+<div class="msg"><b>OP</b> 04/11 08h12 : We wait. Eventually you will understand.</div>
+<div class="msg"><b>NEG</b> 05/11 15h30 : Offre : 4 BTC. L'hôpital ne peut pas plus.</div>
+<div class="msg"><b>OP</b> 06/11 12h20 : Final 6,0 BTC. Decryptor after payment.</div>
+<div class="msg"><b>OP</b> 06/11 17h52 : Payment received. Decryptor monday morning.</div>
+<div class="msg"><b>NEG</b> 07/11 10h15 et 08/11 11h40 : Relances sans réponse.</div>
+<div class="msg"><b>OP</b> 09/11 08h05 : Decryptor link below. Keep calm.</div>
+<div class="msg"><b>NEG</b> 11/11 09h30 : Le serveur d'imagerie ne se déchiffre pas. Pouvez-vous nous aider ?</div>
+<div class="msg"><b>OP</b> 12/11 08h03 : Send me the file list.</div>
+<p><b>Statistiques.</b> 31 messages de l'opérateur, tous postés entre 08h03 et 18h12. Aucun le samedi ni le dimanche. Aucun le mercredi 11/11, jour férié français (Armistice), malgré une relance dans la matinée. À l'inverse, l'opérateur répond normalement le mercredi 04/11, jour férié en Russie (Jour de l'unité nationale).</p>`
+    },
+    {
+      id: "Z08", type: "forensic", title: "Analyse des binaires et des métadonnées de la « preuve » de fuite",
+      source: "Laboratoire IT, P. Tessier", date: "12/11/2026",
+      unlock: 18, solo: false, tags: ["s2","s3","s5"],
+      body: `<table><thead><tr><th>Fichier</th><th>SHA-256</th><th>Origine</th></tr></thead><tbody>
+<tr><td>svc_upd.dll</td><td>553ca3a6a6ef59d66a4481755005326934a83b8c0babb24675f2cd19d4e7e278</td><td>Balise, Aérolis (SRV-FILE-ING)</td></tr>
+<tr><td>restore.exe</td><td>b673e97f07d8c1da7026aecab90c5559fc9a39daf72a27a3adbb3a09bc034198</td><td>Chiffreur, CHRV</td></tr>
+<tr><td>preuve_CHRV.pdf</td><td>9b1fd4afda36ee45e50afb80ad51404e227b1beaf9f69247d1da851a46573eb4</td><td>Site de fuite</td></tr>
+<tr><td>README_PROOF.docx</td><td>76fb75d4defbeb3e9a51f2aff523c3f1cf70b2f0657d79b5e4ba02c8dc94d8e9</td><td>Site de fuite</td></tr>
+</tbody></table>
+<h4>Constats</h4>
+<ul>
+<li><b>Lien Aérolis ↔ CHRV</b> : la balise et le chiffreur partagent le même mutex « Global\\HLCN_SYNC_0310 », le même en-tête Rich, la même routine d'obscurcissement de chaînes et le même chemin de débogage (D:\\work\\tools\\bld\\core_rel.pdb). Ils proviennent du même environnement de compilation.</li>
+<li><b>Horodatage falsifié</b> : l'en-tête PE du chiffreur indique le 12/09/2026 06:41:09 UTC (09h41 à Moscou, un samedi). L'entrée du répertoire de débogage, non retouchée, indique le 11/09/2026 19:22:51 UTC (21h22 à Paris).</li>
+<li><b>Langue des ressources</b> : un identifiant 0x0419 (russe) a été ajouté après coup ; un dialogue d'erreur résiduel porte l'identifiant 0x040C (français).</li>
+<li><b>Différences avec les 14 échantillons authentiques de SABLE VIPER</b> : extension .svlock et identifiant d'affilié chez eux, .sable_locked et aucun identifiant ici ; clé publique de rançon inconnue du catalogue.</li>
+<li><b>Métadonnées du PDF</b> : Creator « Microsoft® Word pour Microsoft 365 » (intitulé de la version française), création le 03/11/2026 à 06:25:11 avec décalage +01:00.</li>
+<li><b>Métadonnées du DOCX</b> : création 02/11/2026 22:51 UTC, dernier auteur « Administrateur », société « Synaptis Services SAS », texte anglais balisé en langue de correction fr-FR.</li>
+</ul>
+<p>La rubrique « société » reflète l'organisation renseignée lors de l'installation d'Office sur le poste utilisé. Elle n'établit pas que l'auteur travaille encore pour cette société.</p>`
+    },
+    {
+      id: "Z09", type: "log", title: "Registre visiteurs, badges et NAC du CHRV (vendredi 30/10)",
+      source: "CHRV — sécurité et DSI, extraits réquisitionnés", date: "30/10/2026",
+      unlock: 15, solo: false, tags: ["s3","s5"],
+      body: `<p>Heures en CET (UTC+1). Registre visiteurs de la DSI :</p>
+<table><thead><tr><th>Arrivée</th><th>Départ</th><th>Visiteur</th><th>Société</th><th>Motif</th><th>Accompagnateur</th></tr></thead><tbody>
+<tr><td>08:40</td><td>09:20</td><td>R. Perez</td><td>Ascelev</td><td>Ascenseur bât. B</td><td>—</td></tr>
+<tr><td>09:12</td><td>11:40</td><td>B. Lemaire</td><td>Synaptis Services</td><td>Astreinte, serveurs d'imagerie</td><td>L. Garcia</td></tr>
+<tr><td>10:30</td><td>11:15</td><td>Dr V. Hamel</td><td>Medix</td><td>Visite médicale</td><td>Pharmacie</td></tr>
+<tr><td>13:58</td><td>17:22</td><td>M. Delorme (badge V-2217)</td><td>Delorme Conseil EURL</td><td>Diagnostic sauvegardes, mission BC-2026-118, signée T. Lanoue (DSI)</td><td>L. Garcia</td></tr>
+</tbody></table>
+<pre>BADGES (extrait)
+14:27:03  LT-03 (local technique RDC)  ouverture : L. Garcia, visiteur V-2217 admis
+15:05:48  L. Garcia, salle d'imagerie (ticket urgent)
+15:41:12  L. Garcia, retour LT-03
+16:58:30  LT-03 sortie du visiteur V-2217
+17:22:40  restitution du badge V-2217
+
+NAC (mode surveillance, sans blocage)
+14:31:07  Nouvel équipement MAC DC:A6:32:7E:19:C4 (constructeur de micro-ordinateurs monocarte), SW-RDC-02 Gi1/0/17, VLAN 40 (GTC)
+14:31:15  DHCP : 10.40.17.23, nom d'hôte « rpi-bk »
+18:03:11  1er flux HTTPS sortant vers 198.51.100.23:443, cycle ≈ 60 s ± 20 %
+04/11 10:20  Équipement saisi par la Section</pre>
+<p>La fiche de mission prévoyait le « branchement temporaire d'une sonde de diagnostic », à retirer le 31/10. Aucune sortie de matériel n'est consignée. M. Lanoue indique avoir connu M. Delorme comme ingénieur de Synaptis et l'avoir recommandé oralement, sans vérifier les conditions de son départ.</p>`
+    },
+    {
+      id: "Z10", type: "log", title: "Journaux Windows et proxy du CHRV, nuit du 02 au 03/11",
+      source: "SIEM du CHRV, export du Laboratoire IT", date: "01/11 → 03/11/2026 (CET)",
+      unlock: 10, solo: false, tags: ["s3","s5"],
+      body: `<pre>02/11 22:40:12  SRV-BKP01  4624 type 3 (NTLM) svc_veeam_sy  source 10.40.17.23 (rpi-bk)
+02/11 22:40:12  SRV-BKP01  4672 privilèges spéciaux : svc_veeam_sy (SeBackupPrivilege, SeDebugPrivilege)
+02/11 22:52:31  SRV-DC01   4624 type 3 (Kerberos) svc_veeam_sy  source SRV-BKP01
+03/11 00:31:44  PROXY      début d'un envoi HTTPS vers fileshare-eu.example depuis SRV-BKP01 (T1567.002)
+03/11 01:52:10  PROXY      fin du transfert : 38,4 Go
+03/11 01:58:20  SRV-BKP01  suppression du catalogue de sauvegardes et des clichés instantanés (T1490)
+03/11 02:09:55  SRV-DC01   1102 journal Security effacé (T1070.001)
+03/11 02:14:07  187 hôtes   7045 service « WinSyncSvc » installé via ADMIN$ (T1021.002, T1569.002)
+03/11 02:14:40  serveurs    premières extensions .sable_locked (T1486)
+03/11 02:31:09  SIEM       alerte A-CH-0033, chiffrement massif
+03/11 03:05:30  DSI        isolation du réseau</pre>
+<p><b>Le compte svc_veeam_sy.</b> Compte de service créé en mars 2025, droits de sauvegarde sur l'ensemble des serveurs, mot de passe jamais renouvelé. Son usage légitime est une tâche planifiée à 02h00 depuis SRV-BKP01 ; la connexion du 02/11 vient d'un hôte inconnu du parc.</p>
+<p><b>Alerte classée sans suite.</b> Dimanche 01/11 à 14h03, le compte lemaire.b (Synaptis) se connecte en VPN depuis 203.0.113.18 (abonnement résidentiel). Le SIEM le signale comme « prestataire hors horaires ». Le ticket SY-CHRV-2411 (redémarrage du serveur d'imagerie, 14h03–14h41) justifie la connexion ; l'alerte est clôturée.</p>`
+    },
+    {
+      id: "Z11", type: "interview", title: "Audition de Damien Roche (Aérolis)",
+      source: "Capitaine K. Duval", date: "14/10/2026 15h00",
+      unlock: 12, solo: false, tags: ["s1","s5"],
+      body: `<p><b>Q.</b> L'alerte A-0960 vous concerne : connexion administrateur à 02h47 et copie de 14,2 Go sur une clé USB.<br>
+<b>R.</b> Oui. Le 13, j'ai migré SRV-TEST-02 la nuit pour éviter l'arrêt des bancs d'essai. Le ticket CHG-2209 est signé de la RSSI. Je suis venu sur site, mon badge est enregistré à 02h21.</p>
+<p><b>Q.</b> Pourquoi une clé USB personnelle ?<br>
+<b>R.</b> Pas personnelle : USB-SEC-014, chiffrée, inventoriée. C'était la copie des fichiers de configuration, pas des données. Je l'ai remise à Mme Beaumont à 08h10.</p>
+<p><b>Q.</b> On vous sait amer envers la direction.<br>
+<b>R.</b> J'ai visé le poste de RSSI en 2025 et un autre l'a eu. Oui, j'étais déçu. Cela ne fait pas de moi un voleur. Je me suis tué à signaler le problème des comptes hérités.</p>
+<p><b>Q.</b> Quels comptes ?<br>
+<b>R.</b> Ceux laissés par l'ancien prestataire, Synaptis. L'audit interne de 2025 a relevé un compte de service, svc_sy_backup, créé en juin 2024, administrateur de domaine, mot de passe jamais changé. Fiche d'écart n°14. Le contrat avec Synaptis s'est terminé fin 2025, et la direction a répondu « plus tard ».</p>
+<p><b>Q.</b> Qui l'avait créé ?<br>
+<b>R.</b> Un ingénieur de chez eux. Je ne me rappelle plus le nom ; c'est dans le ticket de création. Le compte est resté actif parce que personne n'en connaissait l'existence côté Aérolis, sauf moi et la RSSI.</p>
+<p><b>Q.</b> Où étiez-vous le week-end du 10 octobre ?<br>
+<b>R.</b> Chez moi, avec mes enfants. Mon VPN n'a rien enregistré ce week-end-là.</p>`
+    },
+    {
+      id: "Z12", type: "interview", title: "Audition de Bastien Lemaire (Synaptis)",
+      source: "Capitaine K. Duval", date: "12/11/2026 10h30",
+      unlock: 20, solo: false, tags: ["s3","s5"],
+      body: `<p><b>Q.</b> Dans la nuit du 5 au 6 novembre, votre téléphone a reçu des demandes d'approbation de connexion. Racontez.<br>
+<b>R.</b> Je dormais. Mon portable a vibré en boucle à partir d'environ une heure moins le quart. Je pensais à un bug. À un moment, j'ai appuyé sur « Approuver » pour que ça s'arrête. Je me suis rendormi. Je n'ai compris que le lendemain.</p>
+<p><b>Q.</b> Combien de demandes ?<br>
+<b>R.</b> Une vingtaine, peut-être plus. Il n'y avait pas de code à recopier : un simple bouton.</p>
+<p><b>Q.</b> Votre mot de passe ?<br>
+<b>R.</b> C'est mon schéma habituel : prénom, année, point d'exclamation. Je l'utilisais aussi sur un forum technique, ForumTechos. Il y a eu une fuite en 2023. J'aurais dû le changer. Je sais.</p>
+<p><b>Q.</b> Vous intervenez chez Aérolis ?<br>
+<b>R.</b> Non. Je suis arrivé chez Synaptis le 1er septembre 2025 ; Aérolis, c'était Marc Delorme et un autre collègue, et le contrat s'est arrêté fin 2025. Moi, je m'occupe du CHRV et de Logivalmont.</p>
+<p><b>Q.</b> Parlez-moi de M. Delorme.<br>
+<b>R.</b> Mon aîné. Il m'a tout appris. Il est parti en mars, très en colère, il disait qu'on allait « voir ce que ça coûte » de ne jamais l'écouter sur les sauvegardes. Il m'a laissé un document de passation, une liste de comptes. J'ai fait confiance à cette liste.</p>
+<p><b>Q.</b> Cette liste est-elle complète ?<br>
+<b>R.</b> Je croyais. Mais j'ai vu que, par exemple, le compte de sauvegarde du CHRV n'y est pas. Je n'ai jamais su qu'il existait.</p>
+<p><b>Q.</b> Vendredi 30/10, vous étiez au CHRV.<br>
+<b>R.</b> Le matin, jusqu'à 11h40, pour le serveur d'imagerie. Je suis rentré déjeuner puis j'ai travaillé de chez moi.</p>`
+    },
+    {
+      id: "Z13", type: "data", title: "Logivalmont : portail transporteurs, MFA et audit WMS (03 → 06/11)",
+      source: "DSI de Logivalmont, IdP de Synaptis, extraits du Laboratoire IT", date: "03/11 → 06/11/2026 (CET)",
+      unlock: 14, solo: false, tags: ["s3","s6"],
+      body: `<table><thead><tr><th>Horodatage</th><th>Source</th><th>Compte</th><th>Événement</th><th>ATT&amp;CK</th></tr></thead><tbody>
+<tr><td>03/11 14:20:14</td><td>192.0.2.88 (VPN commercial)</td><td>api_sy_wms</td><td>Lecture de l'API Achats / échéanciers fournisseurs. Premier usage depuis 4 mois</td><td>T1078.002</td></tr>
+<tr><td>05/11 20:05 → 20:17</td><td>214 IP résidentielles (proxy)</td><td>4 812 identifiants testés sur le portail transporteurs</td><td>Bourrage d'identifiants (<i>credential stuffing</i>) ; succès à 20:17:26 sur tae_dispatch (TransAlpes Express) depuis 203.0.113.41</td><td>T1110.004</td></tr>
+<tr><td>06/11 00:58:09</td><td>192.0.2.88</td><td>lemaire.b</td><td>Mot de passe correct, déclenchement d'une notification d'approbation</td><td>T1078</td></tr>
+<tr><td>06/11 00:58:12 → 01:24:07</td><td>IdP Synaptis</td><td>lemaire.b</td><td>24 demandes push ; la 24e est approuvée à 01:24:07 (« number matching » désactivé)</td><td>T1621</td></tr>
+<tr><td>06/11 01:24:51</td><td>192.0.2.88</td><td>lemaire.b</td><td>Connexion VPN réussie</td><td>T1133</td></tr>
+<tr><td>06/11 01:41:30</td><td>VPN</td><td>api_sy_wms</td><td>Attribution à tae_dispatch du rôle « approbateur d'enlèvements »</td><td>T1098</td></tr>
+<tr><td>06/11 02:31:12</td><td>tae_dispatch</td><td></td><td>Création de l'ordre EO-77412 (18 palettes), auto-approuvé ; code de retrait RC-77412 à 02:31:40</td><td>T1565</td></tr>
+<tr><td>06/11 02:36:05</td><td>tae_dispatch</td><td></td><td>Modification du numéro de régulation du transporteur sur la fiche du portail</td><td>T1565</td></tr>
+<tr><td>06/11 03:12:05</td><td>WMS</td><td></td><td>Alerte « enlèvement hors horaire » à l'astreinte (H. Perrin)</td><td></td></tr>
+</tbody></table>
+<p>Télémétrie de l'application d'authentification : l'approbation de 01:24:07 vient de l'appareil enregistré de B. Lemaire, géolocalisé à son domicile. Le compte api_sy_wms n'est pas soumis à la MFA (compte de service).</p>`
+    },
+    {
+      id: "Z14", type: "message", title: "E-mail de changement de RIB et ordre de virement (Logivalmont)",
+      source: "Logivalmont (C. Aubert) et Laboratoire IT", date: "05/11/2026 10h42 → 16h40",
+      unlock: 16, solo: false, tags: ["s7","s5"],
+      body: `<pre>Received: from mail.sigma-composant.example ([198.51.100.24])
+  by mx.logivalmont.example with ESMTPS; Thu, 5 Nov 2026 10:42:31 +0100
+Received: from [10.8.0.2] (unknown [198.51.100.23])
+  by mail.sigma-composant.example (Postfix) with ESMTPSA; Thu, 5 Nov 2026 10:42:25 +0100
+Authentication-Results: spf=pass smtp.mailfrom=sigma-composant.example;
+  dkim=pass header.d=sigma-composant.example; dmarc=pass
+From: "Comptabilité Sigma Composants" &lt;compta@sigma-composant.example&gt;
+Date: Thu, 5 Nov 2026 10:42:25 +0100
+Subject: RE: Facture FA-26-1187 : mise à jour coordonnées bancaires</pre>
+<p>Le fournisseur réel s'appelle Sigma Composants (sigma-composants.example, avec un « s »). Le « RE: » répond à un échange qui n'a jamais eu lieu. Le message annonce un changement de banque pour la facture FA-26-1187 et joint un nouveau RIB.</p>
+<div class="msg"><b>C. Aubert</b> 05/11 11h05 : Bonjour, pouvez-vous me confirmer ce changement par retour ?</div>
+<div class="msg"><b>« Sigma »</b> 05/11 11h20 : Confirmé. Merci de régler avant 17h pour éviter les pénalités.</div>
+<p><b>Faits.</b> Le montant de 386 400 € est exact au centime près. Cette échéance n'était connue que de Logivalmont, de Sigma et du module Achats du WMS (voir l'accès du compte api_sy_wms le 03/11). L'audit de la messagerie de Mme Aubert est négatif : aucune règle de transfert, aucun accès anormal. Elle n'a pas appliqué la procédure de rappel téléphonique, invoquant la clôture mensuelle. Le virement part à 16h40 vers un compte de NéoBanque Cétal dont le titulaire est Yanis Benali, nom différent du fournisseur. L'alerte de cohérence du titulaire n'a pas été lue.</p>
+<p>Le Date indique +0100, heure légale de Paris le 05/11. Premier saut SMTP : 198.51.100.23.</p>`
+    },
+    {
+      id: "Z15", type: "cctv", title: "Caméras de l'entrepôt, quai 6, nuit du 05 au 06/11",
+      source: "Sûreté de Logivalmont, visionnage par le Cne Duval", date: "06/11/2026 03h50 → 05h15",
+      unlock: 20, solo: false, tags: ["s6"],
+      body: `<div class="photo">[Caméra PARKING, 03:52:10. Une berline sombre se gare. Un homme d'une trentaine d'années, cheveux courts, anorak, en descend en consultant son téléphone. Le journal d'accès du site enregistre le badge de H. Perrin à 03:52:40.]</div>
+<div class="photo">[Caméra QUAI 6, 04:07:22. Un fourgon blanc de 20 m³ recule vers le quai. Bâche « TransAlpes Express » légèrement décentrée. Plaque en partie masquée par de la boue : on distingue « …-418-… ». Le conducteur, casquette et masque chirurgical, ne descend pas.]</div>
+<div class="photo">[Caméra QUAI 6, 04:12:40. H. Perrin, au bureau du quai, téléphone pendant 1 min 40, puis hoche la tête et consulte l'écran du portail.]</div>
+<div class="photo">[Caméra QUAI 6, 04:41:50. Deux hommes gantés, capuches relevées, chargent 18 palettes sur le fourgon avec le transpalette du site. Le fourgon démarre à 04:43.]</div>
+<table><thead><tr><th>Heure</th><th>Événement</th></tr></thead><tbody>
+<tr><td>03:12</td><td>Alerte WMS : enlèvement hors horaire, ordre EO-77412 ; l'astreinte (H. Perrin) est appelée</td></tr>
+<tr><td>04:20</td><td>Perrin saisit le code RC-77412 dans le terminal : valide. Il ouvre le quai 6</td></tr>
+<tr><td>05:10</td><td>Le vrai régulateur de TransAlpes appelle Logivalmont : « Notre chauffeur arrive demain »</td></tr>
+<tr><td>05:14</td><td>Perrin donne l'alerte</td></tr>
+</tbody></table>
+<p>Le numéro appelé à 04:12 est celui affiché sur la fiche du portail, modifiée à 02:36 : il renvoie vers une ligne VoIP sans abonné identifié. Perrin a suivi la procédure du portail. Son dépôt de 9 800 € en espèces du 29/10 est justifié par l'acte de cession d'un véhicule du 28/10, avec un acheteur identifié.</p>`
+    },
+    {
+      id: "Z16", type: "data", title: "Matrice de corrélation des indicateurs (IOC) entre les trois attaques",
+      source: "Laboratoire IT, P. Tessier (synthèse inter-dossiers)", date: "09/11/2026 (mise à jour du 13/11)",
+      unlock: 25, solo: false, tags: ["s2","s3","s4","s5"],
+      body: `<table><thead><tr><th>Indicateur</th><th>Aérolis</th><th>CHRV</th><th>Logivalmont</th></tr></thead><tbody>
+<tr><td>198.51.100.23 (hébergeur NordHostel, AS64501)</td><td>Envoi du mail piégé, C2 HTTPS</td><td>C2 de la sonde « rpi-bk »</td><td>Envoi du faux mail « Sigma »</td></tr>
+<tr><td>198.51.100.24 (même hébergeur)</td><td>Relais SMTP du typosquat</td><td>—</td><td>Relais SMTP du faux fournisseur</td></tr>
+<tr><td>192.0.2.88 (VPN commercial)</td><td>Compte l.marechal</td><td>—</td><td>Comptes api_sy_wms, lemaire.b</td></tr>
+<tr><td>Compte client du registrar RN-5521-X</td><td>aerolis-instrurnents.example, telemetrie-cdn.example</td><td>—</td><td>sigma-composant.example, transalpes-expres.example</td></tr>
+<tr><td>Mutex Global\\HLCN_SYNC_0310</td><td>Balise</td><td>Chiffreur</td><td>—</td></tr>
+<tr><td>Compte de service hérité</td><td>svc_sy_backup</td><td>svc_veeam_sy</td><td>api_sy_wms</td></tr>
+<tr><td>Fuseau des en-têtes</td><td>+0200 (Paris, CEST)</td><td>PDF +01:00 (Paris, CET)</td><td>+0100 (Paris, CET)</td></tr>
+<tr><td>Techniques ATT&amp;CK</td><td>T1566, T1557, T1078, T1558.003, T1021, T1048</td><td>T1200, T1557.001, T1078, T1021, T1567, T1486</td><td>T1110.004, T1621, T1098, T1565</td></tr>
+</tbody></table>
+<h4>Indicateurs écartés</h4>
+<ul>
+<li><b>203.0.113.50 (université de Valmont)</b> : balayages de bannières les 03/10 (Aérolis) et 12/10 (CHRV), sans authentification, à des heures de bureau, avec contact déclaratif. Signalés au CERT par la chercheuse le 12/10 (ticket CERT-26-3391), avant l'attaque du CHRV. Hors de la chaîne d'attaque.</li>
+<li><b>Outil de supervision de Synaptis</b> : audit négatif, aucune compromission de l'éditeur ni de la chaîne d'approvisionnement.</li>
+<li><b>Actions nocturnes</b> (MFA push à 01h, enlèvement à 04h) : choix tactiques liés à la cible (utilisateur endormi, quai peu surveillé), non un rythme de travail.</li>
+</ul>
+<p><b>Lecture.</b> Un seul opérateur, un seul parc d'infrastructure, une même préférence pour les comptes de service dont le suffixe est « sy ».</p>`
+    },
+    {
+      id: "Z17", type: "report", title: "Traçage de cryptomonnaies : rançon, vente de données, loyer du serveur",
+      source: "Cellule blockchain, Section cybercriminalité", date: "13/11/2026",
+      unlock: 36, solo: false, tags: ["s2","s5"],
+      body: `<p>Adresses abrégées. L'analyse combine un suivi des flux et l'heuristique de co-dépense (<i>common-input-ownership</i>) : des adresses utilisées comme entrées d'une même transaction sont présumées contrôlées par la même entité.</p>
+<table><thead><tr><th>Réf.</th><th>Date (CET/CEST)</th><th>Flux</th><th>Montant</th></tr></thead><tbody>
+<tr><td>T1</td><td>14/05 → 14/10/2026, chaque mois</td><td>W2 (bc1qd3…ha8e) → NordHostel (loyer du serveur 198.51.100.23)</td><td>6 × 0,0185 BTC</td></tr>
+<tr><td>T2</td><td>21/10, 11h07</td><td>Acheteur « mirage_7 » → W3 (bc1qv2…r7da) : vente de la télémétrie</td><td>14,0000 BTC</td></tr>
+<tr><td>T3</td><td>22 → 24/10</td><td>W3 → mixeur « CoinSwirl » ; reliquat vers W4 (bc1qm8…2tz5)</td><td>10,9 + 3,0998 BTC</td></tr>
+<tr><td>T4</td><td>06/11, 17h40</td><td>Assureur du CHRV → W1 (bc1qk4…9fx7), adresse de la note</td><td>6,0000 BTC</td></tr>
+<tr><td>T5</td><td>09/11, 08h31</td><td>W1 → mixeur 4,2 BTC ; W1 → W4 1,7995 BTC</td><td>6,0000 BTC</td></tr>
+<tr><td>T6</td><td>10/11, 14h07</td><td>Entrées : W4 (3,0998 + 1,7995) et monnaie rendue de W2 (0,0123) → D (bc1qh6…w0pc), adresse de dépôt de la plateforme Kryptalia</td><td>4,9112 BTC</td></tr>
+</tbody></table>
+<p><b>Lecture.</b> En T6, W4 (alimenté par la vente de données et la rançon) et W2 (qui paie le serveur de commande et contrôle) sont réunis dans une même transaction : une seule entité contrôle les trois flux.</p>
+<p><b>Réponse de Kryptalia à la réquisition du 12/11 (reçue le 13/11).</b> L'adresse D est un dépôt du compte K-77419, ouvert le 11/05/2026 : titulaire FOURNIER Léa, 14 rue des Tilleuls, Valmont, pièce d'identité vérifiée. Un ordre de retrait SEPA de 4,9 BTC vers un compte bancaire à son nom a été passé le 12/11 à 08h10 ; il est gelé.</p>`
+    },
+    {
+      id: "Z18", type: "report", title: "Audit des comptes de service compromis et extrait du dossier Synaptis",
+      source: "Laboratoire IT ; Synaptis Services (réquisition)", date: "13/11/2026",
+      unlock: 32, solo: false, tags: ["s3","s5","s1"],
+      body: `<div class="stamp">REBONDISSEMENT : UNE SEULE MAIN DERRIÈRE LES TROIS COMPTES</div>
+<table><thead><tr><th>Compte</th><th>Client</th><th>Création</th><th>Créé par (ticket)</th><th>Mot de passe renouvelé</th><th>Cité dans la passation de mars 2026 ?</th></tr></thead><tbody>
+<tr><td>svc_sy_backup</td><td>Aérolis</td><td>18/06/2024</td><td>M. Delorme (SY-AER-0613)</td><td>Jamais</td><td>Non</td></tr>
+<tr><td>svc_veeam_sy</td><td>CHRV</td><td>12/03/2025</td><td>M. Delorme (SY-CHRV-1187)</td><td>Jamais</td><td>Non</td></tr>
+<tr><td>api_sy_wms</td><td>Logivalmont</td><td>04/08/2025</td><td>M. Delorme (SY-LOG-0342)</td><td>Jamais</td><td>Non</td></tr>
+</tbody></table>
+<p><b>Intervenants de Synaptis ayant administré les clients.</b> Aérolis : M. Delorme et A. Pons (jusqu'au 31/12/2025). CHRV : M. Delorme, S. Roux, B. Lemaire (depuis 09/2025). Logivalmont : M. Delorme, B. Lemaire (depuis 09/2025). M. Delorme est le seul à avoir administré les trois. M. Lemaire n'a jamais eu de rôle chez Aérolis. Le document de passation du 10/03/2026 (41 comptes) ne mentionne aucun des trois comptes détournés.</p>
+<h4>Extrait du dossier du personnel : DELORME Marc</h4>
+<ul>
+<li>Embauché en 2019 ; ingénieur systèmes et sécurité senior.</li>
+<li>Licencié pour faute grave le 13/03/2026, après la défaillance d'une restauration au CHRV (17/02), pour laquelle il estime avoir été désigné bouc émissaire après avoir demandé en vain un budget de sauvegarde. Contentieux prud'homal en cours.</li>
+<li>Adresse : 14 rue des Tilleuls, Valmont. Personne à prévenir : Léa Fournier (compagne).</li>
+<li>Licence Office installée en 2024 sur son poste personnel pour le télétravail, jamais révoquée.</li>
+</ul>`
+    },
+    {
+      id: "Z19", type: "forensic", title: "Analyse mémoire de SRV-FILE-ING (image du 14/10)",
+      source: "Laboratoire IT, P. Tessier", date: "16/10/2026",
+      unlock: 10, solo: true, tags: ["s2","s5"],
+      body: `<p>Image mémoire acquise le 14/10 à 11h20, après isolement du serveur. Les résultats ci-dessous sont des extraits d'analyse (aucun code n'est reproduit).</p>
+<table><thead><tr><th>PID</th><th>Processus</th><th>Parent</th><th>Anomalie</th></tr></thead><tbody>
+<tr><td>4128</td><td>rundll32.exe</td><td>explorer.exe</td><td>Charge svc_upd.dll depuis un répertoire non standard ; région mémoire exécutable non mappée</td></tr>
+<tr><td>5260</td><td>svchost.exe</td><td>services.exe</td><td>Activité DNS volumineuse : 4,6 M requêtes TXT vers *.sync.telemetrie-cdn.example</td></tr>
+<tr><td>3012</td><td>mstsc.exe (session entrante)</td><td>—</td><td>Fuseau déclaré par le client : « Romance Standard Time », heure d'été active</td></tr>
+</tbody></table>
+<h4>Configuration de la balise extraite</h4>
+<ul>
+<li>C2 : 198.51.100.23, port 443 ; intervalle 60 s, gigue 20 % ; date d'expiration 31/12/2026 ; tag de campagne « HLCN ».</li>
+<li>Mutex : Global\\HLCN_SYNC_0310.</li>
+<li>Chaînes résiduelles de débogage, en français : « tunnel DNS OK, reprise au bloc %d » et « tentative %d échouée, nouvel essai dans %d s ».</li>
+</ul>
+<p>La « Romance Standard Time » correspond à l'heure de Paris, Bruxelles, Madrid et Copenhague ; le fuseau russe apparaîtrait sous le nom « Russian Standard Time ». L'identifiant du client RDP renvoie à une station dont le jeu de caractères et le clavier sont ceux de la France.</p>`
+    },
+    {
+      id: "Z20", type: "message", title: "Forum clandestin DarkLedger : chat infiltré",
+      source: "Section cybercriminalité, agent infiltré « cobalt_fox »", date: "19/10 → 05/11/2026",
+      unlock: 15, solo: true, tags: ["s2","s5"],
+      body: `<p>Extraits d'un forum de la place de marché. Heures de Paris.</p>
+<div class="msg"><b>h4lcyon_</b> 19/10 22h48 : Selling aerospace instrument telemetry + optical/mechanical plans, EU contractor, 2.3 GB. 14 BTC. No escrow.</div>
+<div class="msg"><b>cobalt_fox</b> 20/10 17h30 : Échantillon ? Et pas de remise ?</div>
+<div class="msg"><b>h4lcyon_</b> 20/10 18h03 : Sample sent, 50 MB. Real stuff. No discount, pas de négociation lol.</div>
+<div class="msg"><b>mirage_7</b> 21/10 11h04 : Payment sent. Check the address.</div>
+<div class="msg"><b>h4lcyon_</b> 21/10 11h19 : Received, thx.</div>
+<div class="msg"><b>SableViperOfficial</b> (compte vérifié) 05/11 09h12 : SABLE VIPER did NOT attack the CHRV. Our affiliates sign each note with an ID. Someone is wearing our skin to hide. We will find him.</div>
+<div class="msg"><b>h4lcyon_</b> 04/11 21h40 : News are funny today. Good timing for my sale, désolé pour la pub.</div>
+<p><b>Notes de l'infiltration.</b> Le compte h4lcyon_ a été créé le 22/09/2026. Le pseudonyme évoque HALCYON, nom de code d'un projet d'Aérolis (non public). Le vendeur glisse deux fois en français (« pas de négociation », « désolé »). Ses messages de vente sont postés le soir, hors des horaires observés pendant les intrusions.</p>`
+    },
+    {
+      id: "Z21", type: "interview", title: "Audition de Marc Delorme, témoin libre",
+      source: "Capitaine K. Duval", date: "10/11/2026 10h30 → 12h55",
+      unlock: 30, solo: true, tags: ["s5"],
+      body: `<p>M. Delorme est entendu comme prestataire ayant effectué une mission au CHRV le 30/10. Il ne fait alors l'objet d'aucun soupçon.</p>
+<p><b>Q.</b> En quoi consistait votre mission ?<br>
+<b>R.</b> Un diagnostic des sauvegardes. Je suis resté trois heures, j'ai branché une sonde réseau de diagnostic. Je l'ai retirée le soir, avant de partir.</p>
+<p><b>Q.</b> Vous êtes sûr ? Le registre ne mentionne aucune sortie de matériel.<br>
+<b>R.</b> Elle tenait dans ma poche. Personne ne note ça.</p>
+<p><b>Q.</b> Êtes-vous retourné au CHRV depuis ?<br>
+<b>R.</b> Jamais. Je n'ai plus remis les pieds là-bas.</p>
+<p><b>Q.</b> Où étiez-vous la nuit du 2 au 3 novembre ?<br>
+<b>R.</b> Chez moi, je dormais. Je n'ai pas d'alibi à fournir, je suis seul la plupart du temps depuis que Synaptis m'a viré.</p>
+<p><b>Q.</b> Parlons de votre départ.<br>
+<b>R.</b> Faute grave. Mon œil. J'avais prévenu cent fois que les sauvegardes du CHRV étaient bancales. On m'a rendu responsable d'une restauration ratée pour économiser un budget. Voilà. J'ai monté ma structure, je m'en sors. Enfin, je m'en sors difficilement.</p>
+<p><b>Q.</b> Que pensez-vous de l'attaque ?<br>
+<b>R.</b> Une catastrophe. Avec ces 187 serveurs chiffrés, ils ont dû tout reconstruire. Ces gens-là ne se rendent pas compte.</p>
+<p><b>Q.</b> Comment connaissez-vous le nombre de 187 ? Il n'a pas été communiqué.<br>
+<b>R.</b> C'était dans la presse, il me semble. Ou alors on me l'a dit au téléphone. Je ne sais plus.</p>
+<p><b>Q.</b> Vous intéressez-vous aux cryptomonnaies ?<br>
+<b>R.</b> Pas du tout. Je n'y comprends rien.</p>`
+    },
+    {
+      id: "Z22", type: "report", title: "Fiches OSINT sur les personnes d'intérêt",
+      source: "Brigadier J. Morel, cellule OSINT", date: "12/11/2026",
+      unlock: 20, solo: true, tags: ["s1","s2","s4","s5"],
+      body: `<p>Sources ouvertes uniquement : réseaux professionnels, registres du commerce, presse, publications académiques.</p>
+<h4>Dr Clara Weiss</h4>
+<p>Billet de blog du 28/09 : « Hôpitaux régionaux : le RDP exposé à tous ». Présente à la conférence SecLisbon du 02 au 05/11 ; intervention le 03/11 à 11h00 (heure de Lisbonne), programme public. Aucune activité sur des forums clandestins. A signalé elle-même son travail au CERT.</p>
+<h4>Viktor Sorokin (« Vesper »)</h4>
+<p>Aucune activité publique depuis le 19/09, date de son interpellation signalée en Pologne dans un communiqué de presse local ; il serait en détention provisoire. Son accès au panneau d'affiliés de SABLE VIPER aurait été révoqué.</p>
+<h4>Damien Roche</h4>
+<p>Divorcé, deux enfants à charge. Aucun forum, aucune présence suspecte. Candidat à un poste de RSSI refusé en 2025, rien d'autre.</p>
+<h4>Marc Delorme</h4>
+<ul>
+<li>Profil professionnel : « Consultant indépendant, audit et résilience (depuis avril 2026) ».</li>
+<li>Billet supprimé du 09/09 : « Quand on te licencie pour avoir tiré la sonnette d'alarme… ».</li>
+<li>Delorme Conseil EURL : immatriculée le 20/04/2026, capital 1 000 €, un seul client (CHRV, mission de 4 200 € HT).</li>
+<li>Annonce immobilière du 10/09 pour la vente de sa maison, 14 rue des Tilleuls, Valmont.</li>
+</ul>`
+    },
+    {
+      id: "Z23", type: "forensic", title: "Examen de la sonde récupérée au CHRV",
+      source: "Laboratoire IT, P. Tessier", date: "05/11/2026",
+      unlock: 25, solo: true, tags: ["s5","s3"],
+      body: `<p>Équipement saisi le 04/11 à 10h20 dans le local technique LT-03, dissimulé derrière un chemin de câbles. Il s'agit d'un micro-ordinateur monocarte avec carte SD ; l'image de la carte a pour SHA-256 83ebec9ace2195c66b3623da8bb82876862dc7b9d52a58a58670b7b6aed0c245.</p>
+<ul>
+<li><b>Étiquette</b> : « SY-INV-0419 » collée sous le boîtier : numéro d'inventaire de Synaptis Services.</li>
+<li><b>Configuration système</b> : langue fr_FR.UTF-8, fuseau Europe/Paris, disposition de clavier AZERTY, nom d'hôte « rpi-bk ».</li>
+<li><b>Journaux</b> : le 31/10 à 07h52, la sonde a répondu à des requêtes de résolution de noms (LLMNR / NBT-NS, T1557.001) et capturé un échange d'authentification NTLM du compte svc_veeam_sy. Balise HTTPS vers 198.51.100.23 toutes les 60 s environ.</li>
+<li><b>Empreintes</b> : aucune exploitable ; prélèvements d'ADN en cours d'analyse.</li>
+</ul>
+<p>Rapprochement avec l'inventaire de Synaptis : SY-INV-0419, « mini-PC de test », affecté à M. Delorme en avril 2024, déclaré « perdu en déplacement » le 02/03/2026, onze jours avant son licenciement.</p>`
+    },
+    {
+      id: "Z24", type: "report", title: "Réquisition bancaire : compte mule et fraude à la carte",
+      source: "Section, NéoBanque Cétal et GIE Cartes", date: "12/11/2026",
+      unlock: 18, solo: true, tags: ["s7","s5"],
+      body: `<p><b>Compte receveur du virement frauduleux.</b> Titulaire : Yanis Benali, 23 ans, étudiant. Compte ouvert le 14/10/2026. Entendu comme témoin : il a répondu à une annonce « assistant gestion de paiements en télétravail » et a transféré les fonds sur instruction d'un recruteur joint par messagerie chiffrée, qui lui promettait 5 % de commission.</p>
+<table><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>
+<tr><td>05/11 16:41</td><td>Réception du virement de Logivalmont</td><td>386 400 €</td></tr>
+<tr><td>05/11 16:52 → 17:36</td><td>9 virements vers des vendeurs d'une plateforme de gré à gré (achats de BTC)</td><td>312 000 €</td></tr>
+<tr><td>06/11</td><td>Retraits en espèces par des tiers (mules secondaires)</td><td>54 400 €</td></tr>
+</tbody></table>
+<p>Les BTC achetés (adresse W5, bc1qz1…k3ne) sont aussitôt envoyés vers le mixeur « CoinSwirl » : cette part n'est pas réunie à W4 à ce stade.</p>
+<p><b>Cartes volées.</b> 212 numéros de cartes issus de la table « régie_paiements » du CHRV, incluse dans les 38,4 Go exfiltrés, ont été utilisés du 04 au 06/11 pour acheter des cartes cadeaux (94 300 €). Certains achats proviennent de l'IP 192.0.2.88, déjà vue dans l'attaque d'Aérolis et chez Logivalmont.</p>`
+    }
+  ],
+  questions: [
+    {
+      id: "q1", q: "Qui est l'auteur des trois attaques ?", pts: 25,
+      options: [
+        {v:"s1", l:"Damien Roche, administrateur systèmes d'Aérolis"},
+        {v:"s2", l:"Viktor Sorokin, affilié du groupe SABLE VIPER"},
+        {v:"s3", l:"Bastien Lemaire, technicien N2 de Synaptis"},
+        {v:"s4", l:"Dr Clara Weiss, chercheuse à l'université de Valmont"},
+        {v:"s5", l:"Marc Delorme, consultant, ancien ingénieur de Synaptis"},
+        {v:"s6", l:"Hugo Perrin, chef d'équipe de nuit de Logivalmont"},
+        {v:"s7", l:"Camille Aubert, comptable fournisseurs de Logivalmont"}
+      ],
+      answer: "s5"
+    },
+    {
+      id: "q2", q: "Quel est le véritable fil rouge qui relie les trois attaques ?", pts: 12,
+      options: [
+        {v:"a", l:"Un zero-day dans l'appliance VPN commune aux trois victimes"},
+        {v:"b", l:"Le groupe SABLE VIPER, qui aurait loué son chiffreur à trois affiliés"},
+        {v:"c", l:"Un même opérateur exploitant des comptes de service hérités de Synaptis et une infrastructure commune"},
+        {v:"d", l:"Un employé de chaque victime, agissant de concert sur un canal chiffré"},
+        {v:"e", l:"Une compromission de l'outil de supervision de Synaptis (chaîne d'approvisionnement)"},
+        {v:"f", l:"Une campagne unique de bourrage d'identifiants issue d'une seule fuite"}
+      ],
+      answer: "c"
+    },
+    {
+      id: "q3", q: "Comment l'attaquant est-il entré chez Aérolis ?", pts: 10,
+      options: [
+        {v:"a", l:"Spearphishing via un domaine typosquatté relayant l'authentification, puis ajout d'un second facteur MFA"},
+        {v:"b", l:"Exploitation d'une vulnérabilité inconnue de l'appliance VPN"},
+        {v:"c", l:"MFA fatigue sur le compte VPN d'un ingénieur d'essais"},
+        {v:"d", l:"Bourrage d'identifiants sur le portail VPN avec une fuite publique"},
+        {v:"e", l:"Clé USB piégée déposée sur le parking de l'entreprise"},
+        {v:"f", l:"Compromission du compte de D. Roche par un collègue complice"}
+      ],
+      answer: "a"
+    },
+    {
+      id: "q4", q: "Pourquoi la revendication de SABLE VIPER est-elle un faux drapeau ?", pts: 12,
+      options: [
+        {v:"a", l:"Les artefacts russes (horodatage PE, langue) ont été ajoutés ; le fuseau de Paris, les jours fériés français et les calques du français les contredisent"},
+        {v:"b", l:"La note est copiée mot pour mot d'une ancienne note, ce qui prouve à elle seule l'usurpation"},
+        {v:"c", l:"Le portefeuille de rançon appartient à un cluster déjà connu du groupe, ce qui prouve l'usurpation"},
+        {v:"d", l:"Le chiffreur est signé avec un certificat volé à l'éditeur du VPN, ce qui désigne un affilié subalterne"},
+        {v:"e", l:"Tous les opérateurs du groupe étaient en détention depuis septembre, donc aucun n'a pu agir"}
+      ],
+      answer: "a"
+    },
+    {
+      id: "q5", q: "Quel est le mobile du coupable ?", pts: 10,
+      options: [
+        {v:"a", l:"Vengeance après un licenciement vécu comme injuste, et besoin d'argent, en monétisant les trois attaques"},
+        {v:"b", l:"Hacktivisme contre l'industrie spatiale et le secteur de la santé"},
+        {v:"c", l:"Espionnage commandité par une puissance étrangère"},
+        {v:"d", l:"Notoriété : démontrer publiquement les failles des victimes"},
+        {v:"e", l:"Concurrence déloyale au profit d'un rival d'Aérolis"},
+        {v:"f", l:"Rancœur envers la direction d'Aérolis après une promotion refusée"}
+      ],
+      answer: "a"
+    },
+    {
+      id: "q6", q: "Quels trois éléments, croisés, établissent un lien matériel entre le coupable et les attaques ?", pts: 15,
+      multi: true,
+      options: [
+        {v:"badge", l:"Sa visite du 30/10 au CHRV, suivie 4 minutes après l'ouverture du local technique de l'apparition de la sonde « rpi-bk »"},
+        {v:"kyc", l:"La co-dépense blockchain reliant le loyer du serveur C2 aux gains, puis le compte d'échange KYC domicilié chez lui"},
+        {v:"comptes", l:"Les trois comptes de service détournés, créés sur des tickets qu'il a signés et absents de sa passation"},
+        {v:"pe", l:"L'horodatage PE en UTC+3, qui prouverait un développeur à Moscou"},
+        {v:"scan", l:"Les balayages de bannières depuis l'IP de l'université de Valmont"},
+        {v:"depot", l:"Le dépôt d'espèces de 9 800 € sur le compte du chef d'équipe de nuit"}
+      ],
+      answers: ["badge","kyc","comptes"]
+    },
+    {
+      id: "q7", q: "À quelle heure l'attaquant a-t-il obtenu l'approbation MFA qui lui a ouvert le VPN de Logivalmont ?", pts: 8,
+      options: [
+        {v:"a", l:"00h58"},
+        {v:"b", l:"01h24"},
+        {v:"c", l:"01h41"},
+        {v:"d", l:"02h31"},
+        {v:"e", l:"03h12"},
+        {v:"f", l:"04h20"}
+      ],
+      answer: "b"
+    },
+    {
+      id: "q8", q: "Qui est le titulaire du compte d'échange où les fonds ont été encaissés ?", pts: 8,
+      options: [
+        {v:"a", l:"Léa Fournier, compagne du coupable"},
+        {v:"b", l:"Yanis Benali, étudiant titulaire du compte receveur du virement"},
+        {v:"c", l:"Viktor Sorokin, affilié de SABLE VIPER"},
+        {v:"d", l:"Camille Aubert, comptable de Logivalmont"},
+        {v:"e", l:"Synaptis Services SAS, société du prestataire"}
+      ],
+      answer: "a"
+    }
+  ],
+  hints: {
+    q1: [
+      "Cherchez la personne qui a connu les trois clients, possédait des accès oubliés et était physiquement présente au CHRV avant l'attaque.",
+      "Croisez le registre visiteurs du 30/10 (Z09), l'audit des comptes de service (Z18) et le traçage des cryptomonnaies (Z17) : un seul nom revient dans les trois."
+    ],
+    q2: [
+      "Comparez les colonnes de la matrice des indicateurs : quels éléments se retrouvent chez les trois victimes ?",
+      "Les trois comptes détournés portent le même suffixe « sy » et le même créateur. Un audit négatif écarte la chaîne d'approvisionnement, et l'éditeur du VPN écarte le zero-day."
+    ],
+    q3: [
+      "Regardez les en-têtes du premier e-mail et les alertes SIEM des 06 et 07/10.",
+      "Le domaine « instrurnents » est un typosquat ; la page relaie l'authentification, puis un second facteur est ajouté (alerte A-0911) avant la connexion VPN."
+    ],
+    q4: [
+      "Comparez la note de rançon aux 9 notes authentiques, puis les horodatages du binaire.",
+      "Deux couches : un habillage russe copié ou ajouté après coup, et des indices français (faux amis, « 12h00 CET », identifiant de langue 0x040C, jours fériés, Date +0100/+0200)."
+    ],
+    q5: [
+      "Que dit le dossier du personnel de Synaptis sur le départ du coupable ?",
+      "Un licenciement contesté en mars, des échéances difficiles : il a vendu des données, encaissé une rançon, détourné un virement et vidé des cartes."
+    ],
+    q6: [
+      "Parmi les six propositions, trois sont des liens matériels ; les trois autres sont soit des artefacts falsifiés, soit des pistes écartées.",
+      "Un horodatage UTC+3 est un leurre, un scan déclaré au CERT est bénin, et le dépôt de Perrin est justifié par une vente de véhicule."
+    ],
+    q7: [
+      "Le journal de l'IdP de Synaptis (Z13) compte 24 notifications. Quelle est l'heure de la dernière, approuvée ?",
+      "Lemaire raconte qu'il a cédé « vers une heure moins le quart » : l'heure exacte figure dans le journal d'authentification."
+    ],
+    q8: [
+      "Réponse de Kryptalia à la réquisition : qui est le titulaire du compte K-77419 ?",
+      "Comparez son adresse avec celle du dossier RH de Synaptis : elle correspond au domicile du coupable, dont elle est la compagne."
+    ]
+  },
+  solution: `<h4>Coupable et mobile</h4>
+<p>L'auteur des trois attaques est <b>Marc Delorme</b>, ancien ingénieur systèmes de Synaptis Services, licencié pour faute grave le 13/03/2026 et devenu consultant indépendant. Le mobile est mixte : <b>vengeance</b> envers Synaptis et ses clients (il s'estime bouc émissaire après la défaillance de restauration du CHRV, Z18, Z12, Z21) et <b>besoin d'argent</b> (vente de sa maison, EURL sans clients, Z22) : il a monétisé chaque attaque (vente de la télémétrie à 14 BTC, rançon de 6 BTC, virement de 386 400 €, 212 cartes, 18 palettes, Z17, Z24, Z15).</p>
+<h4>Méthode</h4>
+<ul>
+<li><b>Aérolis</b> (Z02, Z03, Z04, Z19) : domaine typosquatté « instrurnents », spearphishing avec des détails internes (HALCYON, action n°7), vol de session par relais d'authentification, ajout d'un second facteur, VPN, Kerberoasting qui livre le compte hérité svc_sy_backup (créé par Delorme en 2024), RDP latéral, archive de 2,3 Go, exfiltration par tunnel DNS de 29 h. Aucun zero-day.</li>
+<li><b>CHRV</b> (Z09, Z10, Z23) : mission légitime du 30/10 avec badge visiteur V-2217 ; sonde « rpi-bk » branchée dans le local LT-03 à 14h31, après l'ouverture du local à 14h27 ; capture d'une authentification NTLM de svc_veeam_sy (créé par Delorme en 2025) ; envoi de 38,4 Go ; suppression des sauvegardes ; chiffrement de 187 serveurs à 02h14 le 03/11.</li>
+<li><b>Logivalmont</b> (Z13, Z14, Z15) : lecture des échéanciers via api_sy_wms (créé par Delorme) le 03/11 pour fabriquer le faux e-mail de changement de RIB ; bourrage d'identifiants du compte tae_dispatch le 05/11 ; MFA fatigue sur le compte de Lemaire (24 demandes, approuvée à <b>01h24</b>, number matching désactivé) ; élévation du rôle de tae_dispatch, ordre d'enlèvement EO-77412, modification du numéro de régulation, enlèvement de 18 palettes à 04h41.</li>
+</ul>
+<h4>Comment il a trompé tout le monde</h4>
+<p>Il a habillé les attaques en œuvre de SABLE VIPER : note copiée de notes authentiques (Z05, Z06), horodatage PE ramené à 09h41 à Moscou et identifiant de langue russe ajouté (Z08). Mais le débogage du binaire donne 21h22 à Paris, l'identifiant 0x040C subsiste, le texte original contient des faux amis français (« sensible datas », « actually », « eventually », « 12h00 CET »), l'opérateur répond le 04/11 (férié russe) mais pas le 11/11 (férié français), les en-têtes indiquent +0200 / +0100 et la session RDP déclare « Romance Standard Time » (Z07, Z04, Z19, Z03, Z14). L'administrateur de SABLE VIPER nie (Z20) et Sorokin est détenu (Z22).</p>
+<h4>Le lien entre les trois attaques</h4>
+<p>Même serveur 198.51.100.23 et même hébergeur, même mutex HLCN_SYNC_0310, mêmes comptes de service « sy » créés par le même ingénieur, même compte registrar (Z16, Z18). C'est l'héritage d'un ancien administrateur, non une vulnérabilité.</p>
+<h4>La preuve par le croisement</h4>
+<ul>
+<li><b>Comptes</b> : les trois comptes détournés ont été créés par Delorme et absents de sa passation de mars (Z18).</li>
+<li><b>Badge</b> : sa visite au CHRV précède de 4 minutes l'apparition de la sonde ; il ne l'a jamais retirée (Z09) ; elle porte une étiquette Synaptis, inventoriée à son nom (Z23).</li>
+<li><b>Cryptomonnaie</b> : la transaction T6 réunit les gains (vente, rançon) et W2, qui paie le loyer du serveur C2 ; le dépôt est crédité sur le compte Kryptalia de Léa Fournier, domiciliée à l'adresse de Delorme (Z17, Z18).</li>
+<li><b>Aveu involontaire</b> : lors de son audition, il cite « 187 serveurs », chiffre jamais communiqué (Z21, Z01, Z10).</li>
+</ul>
+<h4>Fausses pistes</h4>
+<ul>
+<li><b>SABLE VIPER / Sorokin</b> : faux drapeau (Z06, Z08, Z20, Z22).</li>
+<li><b>Damien Roche</b> : connexion nocturne et USB justifiées par la demande de changement CHG-2209 ; il avait lui-même signalé le compte hérité (Z04, Z11).</li>
+<li><b>Bastien Lemaire</b> : négligent (mot de passe réutilisé, MFA approuvée par fatigue) mais victime ; il n'a jamais eu accès à Aérolis, quittait le CHRV à 11h40 le 30/10 (Z12, Z13, Z09, Z18).</li>
+<li><b>Clara Weiss</b> : scans déclarés au CERT, sans lien avec la chaîne d'attaque (Z02, Z16, Z22).</li>
+<li><b>Hugo Perrin et Camille Aubert</b> : victimes de manipulation ; dépôt de Perrin justifié, rappel téléphonique omis par Aubert (Z14, Z15).</li>
+</ul>`
+});
+
+</script>
+<script>
+(function () {
+"use strict";
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
+};
+const rid = n => Math.random().toString(36).slice(2, 2 + (n || 6));
+const PALETTE = ["#c62d36", "#1f5fd1", "#55627d", "#2c7a56", "#8a4fc2", "#b8741a", "#157a8c", "#a8325e"];
+const colorOf = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+const fmtMs = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const clock = mins => { const t = Math.round(mins * 60); const h = (21 + Math.floor(t / 3600)) % 24; const mi = Math.floor((t % 3600) / 60); const s = t % 60; return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0") + ":" + String(s).padStart(2, "0"); };
+
+/* ====================== Couche réseau (en ligne ou local) ====================== */
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const merge = (a, b) => { const o = Object.assign({}, a); for (const k of Object.keys(b)) o[k] = isObj(o[k]) && isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o; };
+
+const Local = {
+  docs: {}, fns: new Set(),
+  load() { try { this.docs = JSON.parse(ls.get("pegasus_local") || "{}"); } catch (e) { this.docs = {}; } },
+  save() { ls.set("pegasus_local", JSON.stringify(this.docs)); },
+  ping() { this.fns.forEach(f => f()); },
+  col(path) { const pre = path + "/"; const out = []; for (const k of Object.keys(this.docs)) { if (k.startsWith(pre) && !k.slice(pre.length).includes("/")) out.push(Object.assign({ id: k.slice(pre.length) }, this.docs[k])); } return out; }
+};
+Local.load();
+window.addEventListener("storage", e => { if (e.key === "pegasus_local") { Local.load(); Local.ping(); } });
+
+const P2P = {
+  docs: {}, fns: new Set(), peer: null, conns: new Map(), hostConn: null, isHost: false, code: null, closed: false, onWho: null,
+  ping() { this.fns.forEach(f => f()); },
+  col(path) { const pre = path + "/"; const out = []; for (const k of Object.keys(this.docs)) { if (k.startsWith(pre) && !k.slice(pre.length).includes("/")) out.push(Object.assign({ id: k.slice(pre.length) }, this.docs[k])); } return out; },
+  apply(op) {
+    if (op.t === "set") this.docs[op.p] = JSON.parse(JSON.stringify(op.d));
+    else if (op.t === "upd") this.docs[op.p] = merge(this.docs[op.p] || {}, JSON.parse(JSON.stringify(op.d)));
+    else if (op.t === "del") delete this.docs[op.p];
+    this.ping();
+  },
+  save() { if (this.isHost && this.code) ls.set("pegasus_p2p_" + this.code, JSON.stringify(this.docs)); },
+  bcast(msg) { this.conns.forEach(c => { try { if (c.open) c.send(msg); } catch (e) { /* connexion fermée */ } }); },
+  pids() { const l = [G.pid]; this.conns.forEach(c => { if (c.pid && c.open) l.push(c.pid); }); return l; },
+  sendWho() { const pids = this.pids(); this.bcast({ t: "who", pids }); if (this.onWho) this.onWho(pids); },
+  hostApply(op) { this.apply(op); this.save(); this.bcast({ t: "op", op }); },
+  send(op) {
+    if (this.isHost) return this.hostApply(op);
+    if (this.hostConn && this.hostConn.open) return this.hostConn.send({ t: "op", op });
+    throw Object.assign(new Error("hors ligne"), { code: "offline" });
+  },
+  hostGame(code) {
+    return new Promise((res, rej) => {
+      const peer = new window.Peer("pegasus-" + code.toLowerCase());
+      const to = setTimeout(() => rej(new Error("timeout")), 10000);
+      peer.on("open", () => {
+        clearTimeout(to); this.peer = peer; this.isHost = true; this.code = code; this.closed = false;
+        try { this.docs = JSON.parse(ls.get("pegasus_p2p_" + code) || "{}"); } catch (e) { this.docs = {}; }
+        res(true);
+      });
+      peer.on("error", err => { clearTimeout(to); if (this.isHost) onNetError(err); else rej(err); });
+      peer.on("connection", conn => {
+        this.conns.set(conn.peer, conn);
+        conn.on("open", () => { conn.send({ t: "snap", docs: this.docs }); });
+        conn.on("data", m => { if (m.t === "hello") { conn.pid = m.pid; this.sendWho(); } else if (m.t === "op") this.hostApply(m.op); });
+        conn.on("close", () => { this.conns.delete(conn.peer); this.sendWho(); });
+      });
+    });
+  },
+  connectGame(code) {
+    return new Promise((res, rej) => {
+      let done = false;
+      const fail = e => { if (!done) { done = true; rej(e); } };
+      const to = setTimeout(() => fail(new Error("timeout")), 10000);
+      const peer = new window.Peer();
+      peer.on("error", e => { if (!done) fail(e); else onNetError(e); });
+      peer.on("open", () => {
+        this.peer = peer; this.isHost = false; this.code = code; this.closed = false;
+        const conn = peer.connect("pegasus-" + code.toLowerCase(), { reliable: true });
+        this.hostConn = conn;
+        conn.on("open", () => conn.send({ t: "hello", pid: G.pid }));
+        conn.on("data", m => {
+          if (m.t === "snap") { this.docs = m.docs || {}; this.ping(); if (!done) { done = true; clearTimeout(to); res(true); } }
+          else if (m.t === "op") this.apply(m.op);
+          else if (m.t === "who" && this.onWho) this.onWho(m.pids || []);
+        });
+        conn.on("close", () => { if (!this.closed) { toast("Connexion à l'hôte perdue. Nouvelle tentative…"); setTimeout(() => this.retry(code, 0), 3000); } });
+      });
+    });
+  },
+  retry(code, n) {
+    if (this.closed || n > 12) return;
+    try { if (this.peer) this.peer.destroy(); } catch (e) { /* ok */ }
+    this.connectGame(code).then(() => toast("Reconnecté à la partie.")).catch(() => setTimeout(() => this.retry(code, n + 1), 4000));
+  },
+  close() { this.closed = true; try { this.conns.forEach(c => c.close()); } catch (e) { /* ok */ } try { this.peer && this.peer.destroy(); } catch (e) { /* ok */ } this.peer = null; this.hostConn = null; this.conns = new Map(); this.isHost = false; this.docs = {}; }
+};
+
+const Net = {
+  mode: "pending", db: null, room: null, queues: {},
+  async init() {
+    let db = null, room = null;
+    try {
+      if (window.claude && typeof window.claude.use === "function") {
+        const to = ms => new Promise(r => setTimeout(() => r(null), ms));
+        [db, room] = await Promise.all([Promise.race([window.claude.use("db"), to(7000)]), Promise.race([window.claude.use("room"), to(7000)])]);
+      }
+    } catch (e) { db = null; }
+    this.db = db; this.room = room; this.mode = db ? "online" : (window.PEGASUS_P2P && window.Peer ? "p2p" : "local");
+    return this.mode;
+  },
+  async get(path) {
+    if (this.mode === "online") { const s = await this.db.doc(path).get(); return s.exists ? s.data() : null; }
+    if (this.mode === "p2p") return P2P.docs[path] || null;
+    return Local.docs[path] || null;
+  },
+  sub(colPath, cb) {
+    if (this.mode === "online") {
+      let un = null;
+      try { un = this.db.collection(colPath).onSnapshot(qs => cb(qs.docs.map(d => Object.assign({ id: d.id }, d.data()))), err => onNetError(err)); } catch (e) { onNetError(e); }
+      return () => { try { un && un(); } catch (e) { /* déjà arrêté */ } };
+    }
+    const S = this.mode === "p2p" ? P2P : Local;
+    const f = () => cb(S.col(colPath)); S.fns.add(f); f(); return () => S.fns.delete(f);
+  },
+  subDoc(path, cb) {
+    if (this.mode === "online") {
+      let un = null;
+      try { un = this.db.doc(path).onSnapshot(s => cb(s.exists ? s.data() : null), err => onNetError(err)); } catch (e) { onNetError(e); }
+      return () => { try { un && un(); } catch (e) { /* déjà arrêté */ } };
+    }
+    const S = this.mode === "p2p" ? P2P : Local;
+    const f = () => cb(S.docs[path] || null); S.fns.add(f); f(); return () => S.fns.delete(f);
+  },
+  queue(path, fn) { const q = (this.queues[path] || Promise.resolve()).then(fn).catch(onNetError); this.queues[path] = q; return q; },
+  set(path, data) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") await this.db.doc(path).set(data);
+      else if (this.mode === "p2p") P2P.send({ t: "set", p: path, d: data });
+      else { Local.docs[path] = JSON.parse(JSON.stringify(data)); Local.save(); Local.ping(); }
+    });
+  },
+  update(path, data) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") { try { await this.db.doc(path).update(data); } catch (e) { await this.db.doc(path).set(data); } }
+      else if (this.mode === "p2p") P2P.send({ t: "upd", p: path, d: data });
+      else { Local.docs[path] = merge(Local.docs[path] || {}, JSON.parse(JSON.stringify(data))); Local.save(); Local.ping(); }
+    });
+  },
+  del(path) {
+    return this.queue(path, async () => {
+      if (this.mode === "online") await this.db.doc(path).delete();
+      else if (this.mode === "p2p") P2P.send({ t: "del", p: path });
+      else { delete Local.docs[path]; Local.save(); Local.ping(); }
+    });
+  }
+};
+let netErrShown = false;
+function onNetError(err) {
+  const code = err && err.code;
+  if (netErrShown) return; netErrShown = true; setTimeout(() => { netErrShown = false; }, 4000);
+  if (code === "invalid_argument") toast("Écriture refusée : demandez un accès « Contributeur » à la personne qui partage le jeu.");
+  else if (code === "revoked") toast("Connexion à la partie perdue. Rechargez la page.");
+  else toast("Problème de connexion. La partie continue dès que le réseau revient.");
+}
+
+/* ====================== PEGASUS : état et utilitaires ====================== */
+const CASES = (window.PEG_CASES || []).slice();
+const caseById = id => CASES.find(c => c.id === id);
+const G = {
+  view: "home", tab: "dossier", code: null, pid: ls.get("pegasus_pid") || ("p" + rid(8)), name: ls.get("pegasus_name") || "",
+  players: [], st: null, prog: {}, chat: [], subs: [], tick: null, sel: "brief", read: {}, quitAsk: false, drawShown: false, sus: null, seenUnlock: -1, unread: 0, lastChat: 0, err: ""
+};
+ls.set("pegasus_pid", G.pid);
+try { G.read = JSON.parse(ls.get("pegasus_read") || "{}"); } catch (e) { G.read = {}; }
+
+function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3600); }
+const isTeam = () => !G.st || G.st.mode !== "solo";
+const started = () => !!(G.st && G.st.startAt);
+const key = () => (isTeam() ? "team" : G.pid);
+const myCase = () => { if (!G.st) return null; const id = isTeam() ? G.st.teamCase : (G.st.assign && G.st.assign[G.pid]); return caseById(id) || null; };
+const prog = () => G.prog[key()] || {};
+const TOTAL_MIN = () => (isTeam() ? 60 : 90);
+const SCALE = () => (isTeam() ? 1 : 1.5);
+const isHost = () => !!(G.st && G.st.hostId === G.pid);
+const isPaused = () => !!(G.st && G.st.pausedAt > 0 && !(prog().done));
+const elapsed = () => { if (!started()) return 0; const s = G.st; const d = prog().done; const end = d ? d.at : (s.pausedAt > 0 ? s.pausedAt : Date.now()); return Math.max(0, end - s.startAt - (s.pausedTotal || 0)); };
+const elapsedMin = () => elapsed() / 60000;
+const pieceUnlocked = p => elapsedMin() >= p.unlock * SCALE();
+const piecesFor = c => c.pieces.filter(p => !p.solo || !isTeam());
+const base = () => `games/${G.code}`;
+const ICON = { report: "RPT", interview: "AUD", forensic: "LAB", photo: "IMG", log: "LOG", message: "MSG", cctv: "CAM", map: "MAP", document: "DOC", data: "DAT" };
+const TYPE_FR = { report: "Rapport", interview: "Audition", forensic: "Analyse", photo: "Image", log: "Journal", message: "Messages", cctv: "Vidéo", map: "Carte", document: "Document", data: "Données" };
+const initials = n => (String(n).trim()[0] || "?").toUpperCase();
+
+/* ====================== Rendu ====================== */
+const view = () => $("#view");
+function barHTML() {
+  const inGame = G.view === "game" || G.view === "lobby";
+  const ch = [];
+  if (G.code) ch.push(`<span class="chip"><span class="dot ${Net.mode === "local" ? "off" : ""}"></span>${Net.mode === "p2p" || Net.mode === "online" ? "RÉSEAU" : "LOCAL"} · ${esc(G.code)}</span>`);
+  if (G.view === "game") {
+    ch.push(`<span class="chip timer" id="timer">--:--</span>`);
+    if (isHost() && !(prog().done)) ch.push(`<button class="btn sm" data-act="pause">${isPaused() ? "Reprendre" : "Pause"}</button>`);
+  }
+  if (inGame) {
+    if (G.quitAsk) ch.push(`<span class="chip" style="gap:10px;border-color:var(--bad)">${Net.mode === "p2p" && P2P.isHost ? "Vous êtes l'hôte : la partie s'arrête pour tous. Quitter ?" : "Quitter la partie ?"}<button class="btn sm bad" data-act="quityes">Oui</button><button class="btn sm" data-act="quitno">Rester</button></span>`);
+    else ch.push(`<button class="btn sm" data-act="quit">Quitter</button>`);
+  }
+  return `<div class="bar-in"><button class="brand" data-act="home" aria-label="Accueil PEGASUS"><span class="logo">P</span><span><b>PEGASUS</b><small>Terminal de données · Unité mobile</small></span></button><span class="sp"></span>${ch.join("")}</div>`;
+}
+function renderBar() { $("#bar").innerHTML = barHTML(); updateTimer(); }
+function show(v) { G.view = v; renderAll(); }
+function renderAll() {
+  renderBar();
+  const nav = $("#nav");
+  if (G.view === "game") { nav.hidden = false; nav.innerHTML = navHTML(); } else { nav.hidden = true; nav.innerHTML = ""; }
+  if (G.view === "home") view().innerHTML = homeHTML();
+  else if (G.view === "lobby") view().innerHTML = lobbyHTML();
+  else if (G.view === "game") renderTab(true);
+  window.scrollTo(0, 0);
+}
+function homeHTML() {
+  return `<div class="grid2"><section class="hero" style="padding-top:18px"><div class="sub">Police · Brigade des affaires majeures</div><h1>PEGA<span>SUS</span></h1>
+  <p>Terminal de données de la police. Une affaire vous est confiée par tirage au sort : pièces, auditions, analyses, caméras et logs. Croisez tout, ouvrez les yeux, et rendez votre verdict.</p>
+  <div class="stats"><div><b>1 à 4</b><small>Enquêteurs</small></div><div><b>60 / 90 min</b><small>Équipe / Solo</small></div><div><b>${CASES.length}</b><small>Affaires</small></div></div>
+  <p style="font:12px var(--f-mono);color:var(--muted)">Tous les dossiers sont fictifs. Aucun lien avec des événements ou des personnes réelles.</p></section>
+  <section class="panel"><div class="ph"><i></i>Ouverture de session</div><div class="pb">
+  <label class="l" for="in-name">Matricule / nom d'enquêteur</label><input id="in-name" type="text" maxlength="18" placeholder="Ex. Insp. Moreau" value="${esc(G.name)}" autocomplete="off">
+  <div class="stack" style="margin-top:14px"><button class="btn pri" data-act="create">Ouvrir une nouvelle mission</button></div>
+  <div class="or">OU REJOINDRE</div>
+  <label class="l" for="in-code">Code de la mission</label><input id="in-code" class="codein" type="text" maxlength="4" placeholder="ABCD" autocomplete="off">
+  <div class="stack" style="margin-top:12px"><button class="btn blue" data-act="join">Rejoindre</button></div>
+  <div class="err" id="err" role="alert">${esc(G.err)}</div></div></section></div>`;
+}
+function playersListHTML() {
+  const now = Date.now();
+  return G.players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0)).map(p => {
+    const on = p.id === G.pid || now - (p.seen || 0) < 45000;
+    const cs = G.st && G.st.assign && G.st.assign[p.id] && caseById(G.st.assign[p.id]);
+    return `<div class="pl"><span class="av">${esc(initials(p.name))}</span><b>${esc(p.name)}${p.id === G.pid ? " (vous)" : ""}${G.st && G.st.hostId === p.id ? " · hôte" : ""}</b><span class="st">${on ? "● en ligne" : "○ absent"}</span></div>`;
+  }).join("") || `<div class="empty">En attente des enquêteurs…</div>`;
+}
+function lobbyHTML() {
+  const host = isHost(), mode = (G.st && G.st.mode) || "team";
+  return `<div class="grid2"><section class="panel"><div class="ph"><i></i>Salle de briefing</div><div class="pb">
+  <small style="font:11px var(--f-mono);letter-spacing:.2em;color:var(--muted)">CODE DE LA MISSION</small><div class="codebig">${esc(G.code)}</div>
+  <p style="text-align:center;color:var(--muted);margin:0 0 14px;font-size:13px">Les autres enquêteurs ouvrent ce site, saisissent ce code et rejoignent.</p>
+  <div id="r-players" class="stack">${playersListHTML()}</div></div></section>
+  <section class="panel"><div class="ph"><i></i>Mode d'enquête</div><div class="pb">
+  <div class="seg" role="group" aria-label="Mode"><button ${host ? "" : "disabled"} data-act="mode" data-m="team" aria-pressed="${mode === "team"}"><b>Équipe · 60 min</b><small>Tout le monde enquête sur la même affaire tirée au sort, tableau et radio partagés.</small></button>
+  <button ${host ? "" : "disabled"} data-act="mode" data-m="solo" aria-pressed="${mode === "solo"}"><b>Solo · 1 h 30</b><small>Chacun reçoit SA propre affaire tirée au sort, avec des pièces bonus en plus.</small></button></div>
+  <p style="color:var(--muted);font-size:13px;margin:14px 0">${host ? "Vous êtes l'hôte : choisissez le mode puis lancez le tirage au sort." : "L'hôte choisit le mode et lance l'opération. Patientez."}</p>
+  ${host ? `<button class="btn pri" data-act="start" style="width:100%">Tirage au sort & lancement</button>` : ""}</div></section></div>`;
+}
+function navHTML() {
+  const ic = {
+    dossier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h6l2 2h8v10H4z"/></svg>',
+    suspects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    carnet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18H6zM9 8h6M9 12h6"/></svg>',
+    radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    verdict: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9"/></svg>'
+  };
+  const tabs = [["dossier", "Dossier"], ["suspects", "Suspects"], ["carnet", "Carnet"], ["radio", "Radio"], ["verdict", "Verdict"]];
+  return tabs.map(([k, l]) => `<button role="tab" data-act="tab" data-t="${k}" aria-selected="${G.tab === k}">${ic[k]}${l}${k === "radio" && G.unread ? `<span class="nb">${G.unread}</span>` : ""}</button>`).join("");
+}
+function renderTab(full) {
+  const c = myCase(); if (!c) { view().innerHTML = `<div class="empty">Aucun dossier attribué. Revenez à l'accueil.</div>`; return; }
+  const v = view();
+  if (G.tab === "dossier") v.innerHTML = dossierHTML(c);
+  else if (G.tab === "suspects") v.innerHTML = suspectsHTML(c);
+  else if (G.tab === "carnet") { if (full || !$("#notes") || document.activeElement !== $("#notes")) v.innerHTML = carnetHTML(c); }
+  else if (G.tab === "radio") { if (full || !$("#cl")) { v.innerHTML = radioHTML(); } else renderChatList(); scrollChat(); }
+  else if (G.tab === "verdict") { if (full || !v.querySelector(".q") || !v.contains(document.activeElement)) v.innerHTML = verdictHTML(c); }
+}
+function dossierHTML(c) {
+  const ps = piecesFor(c);
+  const groups = [["Pièces du dossier", ps.filter(p => !p.solo)], ...(isTeam() ? [] : [["Pièces bonus · mode solo", ps.filter(p => p.solo)]])];
+  const list = `<button class="pi" data-act="open" data-id="brief" aria-current="${G.sel === "brief"}"><span class="ico">00</span><span class="t"><b>Briefing de la mission</b><small>${esc(c.num)} · ${esc(c.place)}</small></span></button>` +
+    groups.map(([t, arr], gi) => arr.length ? `<div class="sec ${gi ? "solo" : ""}">${t}</div>` + arr.slice().sort((a, b) => a.unlock - b.unlock).map(p => {
+      const un = pieceUnlocked(p), left = Math.ceil(p.unlock * SCALE() - elapsedMin());
+      if (!un) return `<div class="pi lock"><span class="ico">⏳</span><span class="t"><b>Pièce scellée</b><small>${esc(p.id)} · déblocage dans ~${left} min</small></span></div>`;
+      return `<button class="pi" data-act="open" data-id="${esc(p.id)}" aria-current="${G.sel === p.id}"><span class="ico">${ICON[p.type] || "DOC"}</span><span class="t"><b>${esc(p.title)}</b><small>${esc(p.id)} · ${esc(p.date)}</small></span>${G.read[c.id + p.id] ? "" : '<span class="nw" title="Non lu"></span>'}</button>`;
+    }).join("") : "").join("");
+  return `<div class="case-head"><div><div class="tagl">${esc(c.tag)} · DOSSIER ${esc(c.num)}</div><h2>${esc(c.name)}</h2></div></div>
+  ${isPaused() ? `<div class="banner">⏸ Mission en pause (hôte).</div>` : ""}
+  <div class="dgrid"><div class="panel"><div class="ph"><i></i>Index</div><div class="plist" id="plist">${list}</div></div><div id="reader">${readerHTML(c)}</div></div>`;
+}
+function pin() { const p = prog(); return p.pins || {}; }
+function readerHTML(c) {
+  if (G.sel === "brief") return `<div class="paper brief"><div class="meta"><span>DOSSIER ${esc(c.num)} · ${esc(c.tag)}</span><span>LIEU : ${esc(c.place)}</span></div><h3>${esc(c.name)}</h3><div class="stamp">Confidentiel · usage restreint</div>${c.briefing.map(t => `<p>${esc(t)}</p>`).join("")}<p style="font:12px var(--f-mono);color:#33564a">Objectif : répondre aux questions de l'onglet VERDICT. Croisez les pièces ; aucune ne donne la réponse seule.</p></div>`;
+  const p = c.pieces.find(x => x.id === G.sel);
+  if (!p || !pieceUnlocked(p) || (p.solo && isTeam())) return `<div class="empty">Sélectionnez une pièce dans l'index.</div>`;
+  const pinned = !!pin()[p.id];
+  const tags = (p.tags || []).map(t => (c.suspects.find(s => s.id === t) || {}).name).filter(Boolean);
+  return `<div class="rbar"><button class="btn sm" data-act="pin" data-id="${esc(p.id)}">${pinned ? "★ Épinglée" : "☆ Épingler"}</button><span class="chip">${esc(TYPE_FR[p.type] || p.type)}</span>${p.solo ? '<span class="chip" style="color:var(--warn)">BONUS SOLO</span>' : ""}</div>
+  <article class="paper"><div class="meta"><span>PIÈCE ${esc(p.id)} · ${esc(p.date)}</span><span>SOURCE : ${esc(p.source)}</span>${tags.length ? `<span>CONCERNE : ${esc(tags.join(", "))}</span>` : ""}</div><h3>${esc(p.title)}</h3>${p.body}</article>`;
+}
+function suspectsHTML(c) {
+  const sus = prog().sus || {};
+  const unl = piecesFor(c).filter(pieceUnlocked);
+  return `<div class="case-head"><div><div class="tagl">Fichier des personnes d'intérêt</div><h2>Suspects</h2></div></div><div class="sgrid">${c.suspects.map(s => {
+    const st = sus[s.id] || 0; const n = unl.filter(p => (p.tags || []).includes(s.id));
+    return `<div class="sus"><div class="top"><span class="ph">${esc(initials(s.name))}</span><div><h3>${esc(s.name)}</h3><small>${esc(s.age)} ans · ${esc(s.role)}</small></div></div><p>${esc(s.desc)}</p>
+    <div class="links">${n.length ? "Pièces : " + n.map(p => esc(p.id)).join(" · ") : "Aucune pièce liée débloquée"}</div>
+    <div class="flag" role="group" aria-label="Statut de ${esc(s.name)}">${[["Suspect", 1], ["Écarté", 2], ["Visé", 3]].map(([l, v]) => `<button class="s${v}" data-act="sus" data-id="${esc(s.id)}" data-v="${v}" aria-pressed="${st === v}">${l}</button>`).join("")}</div></div>`;
+  }).join("")}</div>`;
+}
+function carnetHTML(c) {
+  const p = prog(), pins = Object.keys(p.pins || {}).filter(id => p.pins[id]);
+  return `<div class="case-head"><div><div class="tagl">${isTeam() ? "Partagé avec l'équipe" : "Personnel"}</div><h2>Carnet</h2></div></div><div class="grid2">
+  <section class="panel"><div class="ph"><i></i>Notes</div><div class="pb"><textarea id="notes" rows="14" placeholder="Chronologie, contradictions, hypothèses…">${esc(p.notes || "")}</textarea><div class="row" style="margin-top:10px"><button class="btn pri sm" data-act="savenotes">Enregistrer</button><span id="nsaved" style="font:12px var(--f-mono);color:var(--muted)"></span></div></div></section>
+  <section class="panel"><div class="ph"><i></i>Pièces épinglées</div><div class="pb">${pins.length ? pins.map(id => { const pc = c.pieces.find(x => x.id === id); return pc ? `<button class="pi" style="border:1px solid var(--line);margin-bottom:6px" data-act="gopiece" data-id="${esc(id)}"><span class="ico">${ICON[pc.type] || "DOC"}</span><span class="t"><b>${esc(pc.title)}</b><small>${esc(pc.id)}</small></span></button>` : ""; }).join("") : `<div class="empty">Épinglez des pièces depuis le dossier (☆).</div>`}</div></section></div>`;
+}
+function radioHTML() {
+  return `<div class="case-head"><div><div class="tagl">Fréquence de l'équipe</div><h2>Radio</h2></div></div><div class="panel chat"><div class="cl" id="cl">${chatListHTML()}</div><form class="cf" id="chatform"><input id="chatin" type="text" maxlength="400" placeholder="Message radio…" autocomplete="off"><button class="btn pri" type="submit">Envoyer</button></form></div>`;
+}
+function chatListHTML() { return G.chat.length ? G.chat.slice().sort((a, b) => a.at - b.at).slice(-150).map(m => `<div class="cm ${m.pid === G.pid ? "me" : ""}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join("") : `<div class="empty">Canal silencieux.</div>`; }
+function renderChatList() { const e = $("#cl"); if (e) e.innerHTML = chatListHTML(); }
+function scrollChat() { const e = $("#cl"); if (e) e.scrollTop = e.scrollHeight; }
+function hintCost() { return 2; }
+function verdictHTML(c) {
+  const p = prog(), d = p.done, ans = p.ans || {}, hints = p.hints || {};
+  if (d) return resultHTML(c, d);
+  return `<div class="case-head"><div><div class="tagl">Rapport final · ${isTeam() ? "une seule soumission pour l'équipe" : "soumission personnelle"}</div><h2>Verdict</h2></div></div>
+  <p style="color:var(--muted);max-width:70ch">Répondez aux questions. Chaque indice utilisé coûte ${hintCost()} points. La soumission est définitive.</p>
+  ${c.questions.map(q => {
+    const cur = ans[q.id], n = hints[q.id] || 0;
+    const sel = v => q.multi ? Array.isArray(cur) && cur.includes(v) : cur === v;
+    return `<div class="q"><h4>${esc(q.q)}</h4><div class="pts">${q.pts} POINTS${q.multi ? " · PLUSIEURS RÉPONSES (" + q.answers.length + ")" : ""}</div>
+    ${q.options.map(o => `<label class="opt ${sel(o.v) ? "sel" : ""}"><input type="${q.multi ? "checkbox" : "radio"}" name="${esc(q.id)}" value="${esc(o.v)}" data-q="${esc(q.id)}" ${sel(o.v) ? "checked" : ""}><span>${esc(o.l)}</span></label>`).join("")}
+    ${[0, 1].map(i => n > i ? `<div class="hint"><b>Indice ${i + 1} :</b> ${esc((c.hints[q.id] || [])[i] || "")}</div>` : "").join("")}
+    ${n < 2 ? `<button class="btn sm" style="margin-top:10px" data-act="hint" data-q="${esc(q.id)}">Indice ${n + 1} (−${hintCost()} pts)</button>` : ""}</div>`;
+  }).join("")}
+  <div class="row"><button class="btn pri" data-act="submit">Soumettre le verdict</button><span id="vmsg" style="font:12px var(--f-mono);color:var(--warn)"></span></div>`;
+}
+function computeScore(c, ans, hints) {
+  let total = 0, used = 0; const det = [];
+  for (const q of c.questions) {
+    const a = ans[q.id]; let got = 0, ok = false;
+    if (q.multi) { const sel = Array.isArray(a) ? a : []; const good = sel.filter(x => q.answers.includes(x)).length, bad = sel.length - good; got = Math.round(q.pts * Math.max(0, good - bad) / q.answers.length); ok = good === q.answers.length && bad === 0; }
+    else { ok = a === q.answer; got = ok ? q.pts : 0; }
+    total += got; used += hints[q.id] || 0; det.push({ id: q.id, got, ok });
+  }
+  const pen = used * hintCost(); return { raw: total, pen, score: Math.max(0, total - pen), det };
+}
+const rankOf = s => s >= 90 ? "Commissaire principal" : s >= 70 ? "Capitaine" : s >= 45 ? "Lieutenant" : "Dossier classé sans suite";
+function resultHTML(c, d) {
+  const ans = prog().ans || {};
+  return `<div class="verdict panel"><div class="tagl">Dossier clos</div><div class="score">${d.score}<span style="font-size:.3em;color:var(--muted)"> /100</span></div><div class="rank">${esc(rankOf(d.score))}</div>
+  <p style="color:var(--muted)">Temps : ${fmtMs(d.at - G.st.startAt - (G.st.pausedTotal || 0))} · Indices : −${d.pen} pts</p></div>
+  <div style="height:14px"></div>${c.questions.map(q => {
+    const r = d.det.find(x => x.id === q.id) || {}, a = ans[q.id], sel = v => q.multi ? Array.isArray(a) && a.includes(v) : a === v, good = v => q.multi ? q.answers.includes(v) : q.answer === v;
+    return `<div class="q"><h4>${esc(q.q)}</h4><div class="pts">${r.got}/${q.pts} POINTS</div>${q.options.map(o => `<div class="opt ${good(o.v) ? "ok" : sel(o.v) ? "ko" : ""}"><span>${good(o.v) ? "✔" : sel(o.v) ? "✘" : "·"}</span><span>${esc(o.l)}</span></div>`).join("")}</div>`;
+  }).join("")}
+  <article class="paper"><h3>Ce qui s'est passé</h3>${c.solution}</article>
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="quityes">Quitter la mission</button></div>`;
+}
+
+/* ====================== Minuteur ====================== */
+function updateTimer() {
+  const t = $("#timer"); if (!t || !started()) return;
+  const left = TOTAL_MIN() * 60000 - elapsed(); const d = prog().done;
+  t.textContent = (isPaused() ? "⏸ " : "") + (left <= 0 ? "00:00" : fmtMs(left));
+  t.classList.toggle("low", left < 10 * 60000 && left > 0); t.classList.toggle("end", left <= 0);
+  if (d) t.textContent = "CLOS";
+}
+function startTick() {
+  clearInterval(G.tick);
+  G.tick = setInterval(() => {
+    updateTimer();
+    if (G.view === "game") {
+      const c = myCase(); if (c) { const n = piecesFor(c).filter(pieceUnlocked).length; if (G.seenUnlock >= 0 && n > G.seenUnlock) { toast("Nouvelle pièce débloquée dans le dossier."); if (G.tab === "dossier") renderTab(); } G.seenUnlock = n; }
+    }
+    if (G.code && G.view !== "home") Net.update(`${base()}/players/${G.pid}`, { seen: Date.now() });
+  }, 1000);
+}
+
+/* ====================== Parties ====================== */
+function subscribe() {
+  unsubscribeAll();
+  G.subs.push(Net.sub(`${base()}/players`, l => { G.players = l; if (G.view === "lobby") { const e = $("#r-players"); if (e) e.innerHTML = playersListHTML(); } }));
+  G.subs.push(Net.subDoc(`${base()}/state/main`, s => { const was = started(); G.st = s; if (G.view === "lobby") { if (started()) enterGame(); else view().innerHTML = lobbyHTML(); } else if (G.view === "game") { renderBar(); renderTab(); } }));
+  G.subs.push(Net.sub(`${base()}/prog`, l => { G.prog = {}; l.forEach(x => { G.prog[x.id] = x; }); if (G.view === "game") { renderBar(); if (G.tab !== "carnet" && G.tab !== "verdict") renderTab(); else if (G.tab === "verdict" && prog().done) renderTab(true); } }));
+  G.subs.push(Net.sub(`${base()}/chat`, l => { const prev = G.chat.length; G.chat = l; if (G.view === "game") { if (G.tab === "radio") { renderChatList(); scrollChat(); } else if (l.length > prev && prev > 0) { const last = l.slice().sort((a, b) => b.at - a.at)[0]; if (last && last.pid !== G.pid) { G.unread++; $("#nav").innerHTML = navHTML(); } } } }));
+}
+function unsubscribeAll() { G.subs.forEach(u => { try { u(); } catch (e) { /* ok */ } }); G.subs = []; }
+function leave() {
+  G.quitAsk = false; if (Net.mode === "p2p") P2P.close(); clearInterval(G.tick); unsubscribeAll();
+  G.code = null; G.players = []; G.st = null; G.prog = {}; G.chat = []; G.drawShown = false; G.seenUnlock = -1; G.unread = 0; G.sel = "brief"; G.tab = "dossier"; show("home");
+}
+const genCode = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+function takeName() { const v = ($("#in-name").value || "").trim(); if (!v) { setErr("Saisissez votre nom d'enquêteur."); return null; } G.name = v; ls.set("pegasus_name", v); return v; }
+function setErr(t) { G.err = t; const e = $("#err"); if (e) e.textContent = t; }
+async function createGame() {
+  const name = takeName(); if (!name) return; setErr("");
+  if (!CASES.length) return setErr("Aucun dossier chargé.");
+  const code = genCode(); G.code = code;
+  try { if (Net.mode === "p2p") await P2P.hostGame(code); } catch (e) { G.code = null; return setErr("Impossible de créer la mission en ligne. Réessayez."); }
+  await Net.set(`${base()}/state/main`, { mode: "team", hostId: G.pid, createdAt: Date.now() });
+  await Net.set(`${base()}/players/${G.pid}`, { name, joined: Date.now(), seen: Date.now() });
+  subscribe(); startTick(); show("lobby");
+}
+async function joinGame() {
+  const name = takeName(); if (!name) return; const code = ($("#in-code").value || "").trim().toUpperCase();
+  if (code.length !== 4) return setErr("Le code comporte 4 lettres."); setErr("");
+  G.code = code;
+  try { if (Net.mode === "p2p") await P2P.connectGame(code); } catch (e) { G.code = null; return setErr("Mission introuvable ou hôte hors ligne."); }
+  const st = await Net.get(`${base()}/state/main`);
+  if (!st) { if (Net.mode === "p2p") P2P.close(); G.code = null; return setErr("Code inconnu."); }
+  const ex = await Net.get(`${base()}/players/${G.pid}`);
+  if (st.startAt && !ex) { if (Net.mode === "p2p") P2P.close(); G.code = null; return setErr("Cette mission a déjà commencé."); }
+  await Net.set(`${base()}/players/${G.pid}`, Object.assign({ name, joined: Date.now(), seen: Date.now() }, ex ? { joined: ex.joined } : {}));
+  subscribe(); startTick(); show(st.startAt ? "game" : "lobby");
+  if (st.startAt) { G.drawShown = true; }
+}
+function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
+async function startGame() {
+  if (!CASES.length) return; const mode = (G.st && G.st.mode) || "team";
+  const upd = { startAt: Date.now(), pausedAt: 0, pausedTotal: 0, mode };
+  if (mode === "team") upd.teamCase = shuffle(CASES)[0].id;
+  else { const ids = G.players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0)).map(p => p.id); const deck = []; while (deck.length < ids.length) deck.push(...shuffle(CASES.map(c => c.id))); upd.assign = {}; ids.forEach((id, i) => { upd.assign[id] = deck[i]; }); }
+  await Net.update(`${base()}/state/main`, upd);
+}
+function enterGame() {
+  if (G.view === "game") return; G.tab = "dossier"; G.sel = "brief"; show("game");
+  if (!G.drawShown) { G.drawShown = true; drawAnimation(); }
+}
+function drawAnimation() {
+  const c = myCase(); if (!c) return;
+  const ov = document.createElement("div"); ov.className = "draw"; ov.setAttribute("role", "status");
+  ov.innerHTML = `<small>Tirage au sort de l'affaire</small><div class="slot" id="slot">…</div><div class="tag" id="slottag"></div>`;
+  document.body.appendChild(ov); const slot = $("#slot", ov);
+  let i = 0; const t0 = Date.now();
+  const iv = setInterval(() => {
+    if (Date.now() - t0 < 2800) { slot.textContent = CASES[i++ % CASES.length].name; return; }
+    clearInterval(iv); slot.textContent = c.name; $("#slottag", ov).textContent = `${c.tag} · DOSSIER ${c.num}`;
+    setTimeout(() => { ov.style.transition = "opacity .5s"; ov.style.opacity = 0; setTimeout(() => ov.remove(), 500); }, 1800);
+  }, 90);
+  ov.addEventListener("click", () => { clearInterval(iv); ov.remove(); });
+}
+function saveProg(data) { return Net.update(`${base()}/prog/${key()}`, data); }
+
+/* ====================== Événements ====================== */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return; const act = b.dataset.act, c = myCase();
+  if (act === "home") { if (G.code && G.view !== "home") { G.quitAsk = true; return renderBar(); } return show("home"); }
+  if (act === "create") return createGame();
+  if (act === "join") return joinGame();
+  if (act === "mode") { if (isHost()) Net.update(`${base()}/state/main`, { mode: b.dataset.m }); return; }
+  if (act === "start") return startGame();
+  if (act === "quit") { G.quitAsk = true; return renderBar(); }
+  if (act === "quitno") { G.quitAsk = false; return renderBar(); }
+  if (act === "quityes") return leave();
+  if (act === "pause") { const s = G.st || {}; if (s.pausedAt > 0) Net.update(`${base()}/state/main`, { pausedAt: 0, pausedTotal: (s.pausedTotal || 0) + (Date.now() - s.pausedAt) }); else Net.update(`${base()}/state/main`, { pausedAt: Date.now() }); return; }
+  if (act === "tab") { G.tab = b.dataset.t; if (G.tab === "radio") G.unread = 0; $("#nav").innerHTML = navHTML(); renderTab(true); window.scrollTo(0, 0); return; }
+  if (act === "open") {
+    G.sel = b.dataset.id; if (c && G.sel !== "brief") { G.read[c.id + G.sel] = 1; ls.set("pegasus_read", JSON.stringify(G.read)); }
+    const v = $("#view"); const st = $("#plist") ? $("#plist").scrollTop : 0; v.innerHTML = dossierHTML(c); if ($("#plist")) $("#plist").scrollTop = st;
+    if (matchMedia("(max-width:920px)").matches) $("#reader").scrollIntoView({ behavior: "smooth", block: "start" }); return;
+  }
+  if (act === "gopiece") { G.sel = b.dataset.id; G.tab = "dossier"; $("#nav").innerHTML = navHTML(); return renderTab(true); }
+  if (act === "pin") { const id = b.dataset.id, cur = !!pin()[id]; saveProg({ pins: { [id]: !cur } }); const pr = G.prog[key()] = G.prog[key()] || { id: key() }; pr.pins = Object.assign({}, pr.pins, { [id]: !cur }); $("#reader").innerHTML = readerHTML(c); return; }
+  if (act === "sus") { const id = b.dataset.id, v = +b.dataset.v, cur = (prog().sus || {})[id] || 0, nv = cur === v ? 0 : v; const pr = G.prog[key()] = G.prog[key()] || { id: key() }; pr.sus = Object.assign({}, pr.sus, { [id]: nv }); saveProg({ sus: { [id]: nv } }); renderTab(true); return; }
+  if (act === "savenotes") { const v = $("#notes").value; const pr = G.prog[key()] = G.prog[key()] || { id: key() }; pr.notes = v; saveProg({ notes: v }); $("#nsaved").textContent = "Enregistré."; return; }
+  if (act === "hint") { const q = b.dataset.q, n = (prog().hints || {})[q] || 0; if (n >= 2) return; const pr = G.prog[key()] = G.prog[key()] || { id: key() }; pr.hints = Object.assign({}, pr.hints, { [q]: n + 1 }); saveProg({ hints: { [q]: n + 1 } }); renderTab(true); return; }
+  if (act === "submit") {
+    const ans = prog().ans || {}; const miss = c.questions.filter(q => q.multi ? !(ans[q.id] && ans[q.id].length) : !ans[q.id]);
+    if (miss.length && !G.confirmSubmit) { G.confirmSubmit = true; $("#vmsg").textContent = miss.length + " question(s) sans réponse. Cliquez encore pour soumettre quand même."; return; }
+    G.confirmSubmit = false; const sc = computeScore(c, ans, prog().hints || {}); saveProg({ done: { at: Date.now(), score: sc.score, raw: sc.raw, pen: sc.pen, det: sc.det } }); return;
+  }
+});
+document.addEventListener("change", e => {
+  const i = e.target.closest("input[data-q]"); if (!i) return; const c = myCase(), q = c.questions.find(x => x.id === i.dataset.q); if (!q || prog().done) return;
+  const pr = G.prog[key()] = G.prog[key()] || { id: key() }; pr.ans = Object.assign({}, pr.ans);
+  if (q.multi) { const cur = Array.isArray(pr.ans[q.id]) ? pr.ans[q.id].slice() : []; const k = cur.indexOf(i.value); if (i.checked && k < 0) cur.push(i.value); if (!i.checked && k >= 0) cur.splice(k, 1); pr.ans[q.id] = cur; }
+  else pr.ans[q.id] = i.value;
+  saveProg({ ans: { [q.id]: pr.ans[q.id] } });
+  const box = i.closest(".q"); $$(".opt", box).forEach(o => o.classList.toggle("sel", o.querySelector("input").checked));
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "chatform") { e.preventDefault(); const inp = $("#chatin"), t = inp.value.trim(); if (!t) return; inp.value = ""; Net.set(`${base()}/chat/${Date.now().toString(36)}${rid(3)}`, { pid: G.pid, name: G.name, text: t, at: Date.now() }); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "in-code") joinGame(); if (e.key === "Enter" && e.target.id === "in-name" && !$("#in-code").value) createGame(); });
+
+/* ====================== Démarrage ====================== */
+(async function boot() {
+  document.documentElement.dataset.theme = "dark";
+  document.body.insertAdjacentHTML("afterbegin", `<div id="shell"><header id="bar"></header><main id="view"></main><nav id="nav" role="tablist" hidden></nav></div>`);
+  renderAll();
+  await Net.init(); renderBar();
+  const m = Net.mode; if (m === "local") setTimeout(() => { const e = $("#err"); if (e && !G.err) e.textContent = "Mode local : la partie reste sur cet appareil (onglets). Pour jouer à plusieurs, utilisez la version en ligne."; }, 50);
+})();
+
+})();
+</script>
+<script>
+/* ---------- Écran de démarrage : 10 s, sans décompte ---------- */
+(function () {
+  "use strict";
+  const TOTAL = 8000;
+  const el = document.createElement("div");
+  el.id = "boot"; el.setAttribute("role", "status"); el.setAttribute("aria-label", "Chargement du terminal PEGASUS");
+  const hex = () => Array.from({ length: 160 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, "0").toUpperCase()).join(" ");
+  const ticks = Array.from({ length: 36 }, (_, i) => { const a = i * 10 * Math.PI / 180, r1 = 138, r2 = i % 3 ? 144 : 150; return `<line x1="${150 + r1 * Math.sin(a)}" y1="${150 - r1 * Math.cos(a)}" x2="${150 + r2 * Math.sin(a)}" y2="${150 - r2 * Math.cos(a)}"/>`; }).join("");
+  el.innerHTML = `
+    <div class="grid"></div><div class="scan"></div><div class="vig"></div><div class="beacon"></div>
+    <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+    <div class="side sl" aria-hidden="true"><span>${hex()} ${hex()}</span></div>
+    <div class="side sr" aria-hidden="true"><span>${hex()} ${hex()}</span></div>
+    <div class="tag tl">Police · Unité mobile 07</div>
+    <div class="tag tr"><b>●</b> Connexion sécurisée</div>
+    <div class="tag bl">Accès restreint · Journalisé</div>
+    <div class="core">
+      <div class="hud" aria-hidden="true">
+        <svg viewBox="0 0 300 300" fill="none" stroke="#3b7cff">
+          <circle cx="150" cy="150" r="146" stroke-opacity=".25"/>
+          <g class="r1" stroke-width="1.5" stroke-dasharray="3 7" stroke-opacity=".9"><circle cx="150" cy="150" r="128"/></g>
+          <g class="r2" stroke-width="3" stroke-dasharray="70 40 20 40" stroke="#c62d36" stroke-opacity=".9"><circle cx="150" cy="150" r="112"/></g>
+          <g class="r3" stroke-width="2" stroke-dasharray="120 30"><circle cx="150" cy="150" r="96"/></g>
+          <g stroke-width="1" stroke-opacity=".7">${ticks}</g>
+          <circle cx="150" cy="150" r="70" stroke-opacity=".35"/><circle cx="150" cy="150" r="44" stroke-opacity=".25"/>
+          <path d="M150 20V280M20 150H280" stroke-opacity=".12"/>
+          <g class="sweep"><path d="M150 150 L150 22 A128 128 0 0 1 238 56 Z" fill="#3b7cff" fill-opacity=".16" stroke="none"/><path d="M150 150V22" stroke="#7fb0ff" stroke-width="2"/></g>
+          <circle class="blip" cx="205" cy="92" r="4" fill="#ff5b66" stroke="none"/><circle class="blip" style="animation-delay:.9s" cx="96" cy="196" r="4" fill="#ff5b66" stroke="none"/><circle class="blip" style="animation-delay:1.6s" cx="198" cy="206" r="3" fill="#3fd08a" stroke="none"/>
+        </svg>
+        <div class="fp"><svg viewBox="0 0 80 100" fill="none" stroke="#9fc3ff" stroke-width="2" stroke-linecap="round">
+          <path class="ln" d="M20 40C20 20 60 20 60 40"/><path class="ln" style="animation-delay:.2s" d="M12 52C10 22 70 12 70 50V62"/><path class="ln" style="animation-delay:.4s" d="M28 90C20 76 28 50 40 50C54 50 56 70 52 88"/><path class="ln" style="animation-delay:.6s" d="M18 74C16 60 20 48 30 42"/><path class="ln" style="animation-delay:.8s" d="M40 90V64"/><path class="ln" style="animation-delay:1s" d="M62 74C64 66 63 60 60 54"/>
+        </svg></div>
+      </div>
+      <div class="title">PEGASUS</div>
+      <div class="sub">Terminal de données de police</div>
+      <div class="log" id="boot-log" aria-live="off"></div>
+      <div class="bar"><i id="boot-bar"></i></div>
+    </div>
+    <button class="skip" type="button">Passer</button>
+    <div class="grant"><strong>ACCÈS AUTORISÉ</strong><small>Bienvenue, détective</small></div>`;
+  document.body.appendChild(el);
+
+  const log = el.querySelector("#boot-log"), bar = el.querySelector("#boot-bar");
+  const steps = [
+    [250, `Initialisation du terminal PEGASUS… <b>OK</b>`],
+    [1200, `Authentification de l'agent… <b>OK</b>`],
+    [2300, `Liaison avec le serveur central… <b>OK</b>`],
+    [3400, `Chargement des dossiers d'enquête… <b>${(window.PEG_CASES||[]).length} affaires</b>`],
+    [4600, `Indexation des pièces, auditions et analyses… <b>OK</b>`],
+    [5800, `Connexion aux caméras et aux relevés… <b>OK</b>`],
+    [6800, `Terminal prêt. Bonne enquête.`],
+  ];
+  const timers = [];
+  steps.forEach(([t, h]) => timers.push(setTimeout(() => { const d = document.createElement("div"); d.innerHTML = "› " + h; log.appendChild(d); while (log.children.length > 5) log.removeChild(log.firstChild); }, t)));
+  const t0 = Date.now();
+  const iv = setInterval(() => { const p = Math.min(1, (Date.now() - t0) / (TOTAL - 800)); bar.style.width = (p * 100).toFixed(1) + "%"; }, 120);
+  let done = false;
+  function finish(fast) {
+    if (done) return; done = true;
+    clearInterval(iv); timers.forEach(clearTimeout); bar.style.width = "100%";
+    el.classList.add("ok");
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 800); }, fast ? 250 : 800);
+  }
+  timers.push(setTimeout(() => finish(false), TOTAL - 800));
+  el.querySelector(".skip").addEventListener("click", () => finish(true));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") finish(true); });
+})();
+
+
+/* ---------- Globe terrestre numérisé (fond de toutes les pages) ---------- */
+(function () {
+  "use strict";
+  const cv = document.createElement("canvas");
+  cv.id = "globe"; cv.setAttribute("aria-hidden", "true");
+  document.body.insertAdjacentElement("afterbegin", cv);
+  const ctx = cv.getContext("2d"); if (!ctx) return;
+  const LAND = [
+    [[-168,66],[-140,70],[-95,72],[-80,68],[-62,60],[-55,50],[-67,44],[-76,35],[-81,25],[-97,26],[-105,20],[-95,16],[-84,9],[-78,8],[-90,14],[-105,23],[-117,32],[-124,40],[-125,49],[-135,58],[-150,60],[-165,60]],
+    [[-55,60],[-45,60],[-20,70],[-20,82],[-60,82],[-70,76]],
+    [[-78,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-66,-46],[-72,-54],[-75,-45],[-72,-30],[-70,-18],[-81,-5]],
+    [[-10,36],[-9,43],[-2,48],[-5,50],[5,54],[10,58],[5,62],[15,69],[28,71],[40,67],[40,55],[30,46],[28,41],[22,37],[12,38],[0,38]],
+    [[-17,21],[-10,35],[10,37],[32,31],[35,28],[43,12],[51,12],[40,-3],[40,-15],[33,-27],[20,-35],[12,-18],[9,-1],[8,5],[-8,4],[-17,14]],
+    [[28,41],[40,55],[40,67],[60,70],[100,78],[140,72],[180,68],[170,60],[140,52],[142,46],[130,35],[122,30],[120,22],[108,18],[105,10],[100,2],[98,15],[92,22],[80,10],[73,20],[67,25],[57,25],[50,30],[56,18],[43,13],[35,28],[36,36]],
+    [[114,-22],[122,-18],[136,-12],[142,-11],[153,-26],[150,-37],[140,-38],[130,-32],[115,-34]],
+    [[-6,50],[2,52],[-1,58],[-6,58],[-5,54]], [[130,31],[141,36],[142,44],[135,35]], [[95,5],[106,-6],[120,-9],[140,-3],[120,2],[104,2]]
+  ];
+  const inPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const R = Math.PI / 180, dots = [];
+  for (let lat = -80; lat <= 84; lat += 2.6) { const st = 2.6 / Math.max(.18, Math.cos(lat * R)); for (let lon = -180; lon < 180; lon += st) if (LAND.some(p => inPoly(lon, lat, p))) dots.push([lat * R, lon * R]); }
+  const CITIES = [[48.85, 2.35], [51.5, -.12], [40.7, -74], [35.7, 139.7], [-33.9, 151.2], [-23.5, -46.6], [30, 31.2], [55.7, 37.6], [19, 72.8], [1.3, 103.8], [37.8, -122.4]];
+  const ARCS = [[0, 2], [0, 3], [1, 5], [2, 10], [0, 6], [7, 4], [3, 9], [0, 8]];
+  const sph = (lat, lon, rot) => { const l = lon + rot, cl = Math.cos(lat); return [cl * Math.sin(l), Math.sin(lat), cl * Math.cos(l)]; };
+  const tilt = 20 * R, ct = Math.cos(tilt), st2 = Math.sin(tilt);
+  const proj = v => { const y = v[1] * ct - v[2] * st2, z = v[1] * st2 + v[2] * ct; return [v[0], y, z]; };
+  let W = 0, rot = 0, col = "#1f5fd1", red = "#c62d36", last = 0, tc = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function size() { const d = Math.min(devicePixelRatio || 1, 2), r = cv.getBoundingClientRect(); W = r.width; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+  const rgba = (c, a) => { ctx.globalAlpha = a; return c; };
+  function draw(t) {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    if (t - tc > 1000) { const cs = getComputedStyle(document.documentElement); col = cs.getPropertyValue("--blue").trim() || col; red = cs.getPropertyValue("--red").trim() || red; tc = t; }
+    const k = dark ? 1 : .9, c = W / 2, r = W * .42;
+    ctx.clearRect(0, 0, W, W);
+    // halo
+    const g = ctx.createRadialGradient(c, c, r * .8, c, c, r * 1.18); g.addColorStop(0, "rgba(0,0,0,0)");
+    ctx.globalAlpha = (dark ? .16 : .05); g.addColorStop(.35, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, r * 1.18, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    // anneaux extérieurs
+    ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, .55 * k); ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.stroke();
+    ctx.setLineDash([2, 9]); ctx.strokeStyle = rgba(col, .45 * k); ctx.beginPath(); ctx.arc(c, c, r * 1.08, 0, 7); ctx.stroke();
+    ctx.setLineDash([60, 30, 14, 30]); ctx.lineDashOffset = -t / 40; ctx.strokeStyle = rgba(red, .6 * k); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(c, c, r * 1.14, 0, 7); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+    // graticule
+    ctx.strokeStyle = rgba(col, .30 * k);
+    for (let lat = -60; lat <= 60; lat += 30) { ctx.beginPath(); let on = false; for (let lon = -180; lon <= 180; lon += 5) { const p = proj(sph(lat * R, lon * R, rot)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); }
+    for (let lon = 0; lon < 360; lon += 30) { ctx.beginPath(); let on = false; for (let lat = -90; lat <= 90; lat += 5) { const p = proj(sph(lat * R, lon * R, rot)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); }
+    // méridien balayé
+    const sw = ((t / 3500) % 1) * 2 * Math.PI; ctx.strokeStyle = rgba(col, .55 * k); ctx.lineWidth = 1.5; ctx.beginPath(); let on = false;
+    for (let lat = -90; lat <= 90; lat += 4) { const p = proj(sph(lat * R, 0, sw)); if (p[2] > 0) { const x = c + p[0] * r, y = c - p[1] * r; on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } else on = false; } ctx.stroke(); ctx.lineWidth = 1;
+    // continents (points)
+    ctx.fillStyle = col;
+    for (const [la, lo] of dots) { const p = proj(sph(la, lo, rot)); const z = p[2]; if (z < -.05) { continue; } ctx.globalAlpha = Math.min(1, .3 + .8 * Math.max(0, z)) * k; const s = 1.6 + 2.2 * Math.max(0, z); ctx.fillRect(c + p[0] * r - s / 2, c - p[1] * r - s / 2, s, s); }
+    // arcs de connexion
+    ARCS.forEach(([a, b], i) => {
+      const A = CITIES[a], B = CITIES[b], va = sph(A[0] * R, A[1] * R, 0), vb = sph(B[0] * R, B[1] * R, 0);
+      const dot = va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2], om = Math.acos(Math.max(-1, Math.min(1, dot))), so = Math.sin(om) || 1;
+      const prog = ((t / 5000 + i * .37) % 1);
+      ctx.beginPath(); let started = false, head = null;
+      for (let s = 0; s <= 1; s += .03) {
+        const w1 = Math.sin((1 - s) * om) / so, w2 = Math.sin(s * om) / so, lift = 1 + .22 * Math.sin(Math.PI * s);
+        let v = [(va[0] * w1 + vb[0] * w2) * lift, (va[1] * w1 + vb[1] * w2) * lift, (va[2] * w1 + vb[2] * w2) * lift];
+        const cr = Math.cos(rot), sr = Math.sin(rot); v = [v[0] * cr + v[2] * sr, v[1], -v[0] * sr + v[2] * cr];
+        const p = proj(v); if (p[2] > 0 || Math.hypot(p[0], p[1]) < 1) { const x = c + p[0] * r, y = c - p[1] * r; started ? ctx.lineTo(x, y) : ctx.moveTo(x, y); started = true; if (s <= prog) head = [x, y]; } else started = false;
+      }
+      ctx.globalAlpha = .35 * k; ctx.strokeStyle = red; ctx.stroke();
+      if (head) { ctx.globalAlpha = .95 * k; ctx.fillStyle = red; ctx.beginPath(); ctx.arc(head[0], head[1], 2.6, 0, 7); ctx.fill(); }
+    });
+    // villes + pulsations
+    CITIES.forEach(([la, lo], i) => { const p = proj(sph(la * R, lo * R, rot)); if (p[2] <= .02) return; const x = c + p[0] * r, y = c - p[1] * r, ph = ((t / 1800) + i * .23) % 1;
+      ctx.fillStyle = red; ctx.globalAlpha = .95 * k; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 7); ctx.fill();
+      ctx.strokeStyle = red; ctx.globalAlpha = (1 - ph) * .7 * k; ctx.beginPath(); ctx.arc(x, y, 3 + ph * 16, 0, 7); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  }
+  function frame(t) { requestAnimationFrame(frame); if (document.hidden) return; if (t - last < 33) return; rot += (t - last) * .00009; last = t; draw(t); }
+  size(); addEventListener("resize", () => { size(); if (reduce) draw(0); });
+  if (reduce) draw(0); else requestAnimationFrame(frame);
+})();
+
+</script>
+</body></html>
