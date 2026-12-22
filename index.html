@@ -172,6 +172,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--g);outline:none;box-sha
 .draw .tag{font:12px var(--f-mono);letter-spacing:.2em;color:var(--muted)}
 @media(max-width:560px){.brand small{display:none}.bar-in{gap:8px;padding:8px 12px}.paper{padding:16px 16px 16px 20px}.timer{font-size:17px}}
 @media(prefers-reduced-motion:reduce){#bar::before{animation:none}}
+.btn[aria-pressed=true]{border-color:var(--g);background:rgba(46,229,157,.12);box-shadow:inset 3px 0 0 var(--g)}
 
 /* ---------- Écran de démarrage (interface d'analyse criminelle) ---------- */
 #boot{position:fixed;inset:0;z-index:9999;background:#030807;color:#bff7dc;font-family:"IBM Plex Mono",ui-monospace,monospace;overflow:hidden;transition:opacity .7s ease,visibility .7s;display:flex;align-items:center;justify-content:center}
@@ -1631,7 +1632,7 @@ function playersListHTML() {
   }).join("") || `<div class="empty">En attente des enquêteurs…</div>`;
 }
 function lobbyHTML() {
-  const host = isHost(), mode = (G.st && G.st.mode) || "team";
+  const host = isHost(), mode = (G.st && G.st.mode) || "team", pick = (G.st && G.st.pick) || "random";
   return `<div class="grid2"><section class="panel"><div class="ph"><i></i>Salle de briefing</div><div class="pb">
   <small style="font:11px var(--f-mono);letter-spacing:.2em;color:var(--muted)">CODE DE LA MISSION</small><div class="codebig">${esc(G.code)}</div>
   <p style="text-align:center;color:var(--muted);margin:0 0 14px;font-size:13px">Les autres enquêteurs ouvrent ce site, saisissent ce code et rejoignent.</p>
@@ -1640,7 +1641,10 @@ function lobbyHTML() {
   <div class="seg" role="group" aria-label="Mode"><button ${host ? "" : "disabled"} data-act="mode" data-m="team" aria-pressed="${mode === "team"}"><b>Équipe · 60 min</b><small>Tout le monde enquête sur la même affaire tirée au sort, tableau et radio partagés.</small></button>
   <button ${host ? "" : "disabled"} data-act="mode" data-m="solo" aria-pressed="${mode === "solo"}"><b>Solo · 1 h 30</b><small>Chacun reçoit SA propre affaire tirée au sort, avec des pièces bonus en plus.</small></button></div>
   <p style="color:var(--muted);font-size:13px;margin:14px 0">${host ? "Vous êtes l'hôte : choisissez le mode puis lancez le tirage au sort." : "L'hôte choisit le mode et lance l'opération. Patientez."}</p>
-  ${host ? `<button class="btn pri" data-act="start" style="width:100%">Tirage au sort & lancement</button>` : ""}</div></section></div>`;
+  <label class="l">Mission</label>
+  <div class="stack" role="group" aria-label="Mission">${[["random", "🎲 Tirage au sort", "Une affaire au hasard (évite la dernière jouée)."]].concat(CASES.map(c => [c.id, c.name, c.tag])).map(([id, n, s]) => `<button class="btn" style="text-align:left;text-transform:none;letter-spacing:.04em;font-size:14px" ${host ? "" : "disabled"} data-act="pick" data-id="${esc(id)}" aria-pressed="${pick === id}"><b>${esc(n)}</b> <small style="color:var(--muted);font:11px var(--f-mono)">${esc(s)}</small></button>`).join("")}</div>
+  ${mode === "solo" && pick !== "random" ? `<p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">En solo, tous les enquêteurs jouent alors cette même mission, chacun de son côté.</p>` : ""}
+  ${host ? `<button class="btn pri" data-act="start" style="width:100%;margin-top:14px">${pick === "random" ? "Tirage au sort & lancement" : "Lancer la mission"}</button>` : ""}</div></section></div>`;
 }
 function navHTML() {
   const ic = {
@@ -1735,18 +1739,39 @@ function computeScore(c, ans, hints) {
 }
 const rankOf = s => s >= 90 ? "Commissaire principal" : s >= 70 ? "Capitaine" : s >= 45 ? "Lieutenant" : "Dossier classé sans suite";
 function resultHTML(c, d) {
-  const ans = prog().ans || {};
-  return `<div class="verdict panel"><div class="tagl">Dossier clos</div><div class="score">${d.score}<span style="font-size:.3em;color:var(--muted)"> /100</span></div><div class="rank">${esc(rankOf(d.score))}</div>
-  <p style="color:var(--muted)">Temps : ${fmtMs(d.at - G.st.startAt - (G.st.pausedTotal || 0))} · Indices : −${d.pen} pts</p></div>
-  <div style="height:14px"></div>${c.questions.map(q => {
-    const r = d.det.find(x => x.id === q.id) || {}, a = ans[q.id], sel = v => q.multi ? Array.isArray(a) && a.includes(v) : a === v, good = v => q.multi ? q.answers.includes(v) : q.answer === v;
-    return `<div class="q"><h4>${esc(q.q)}</h4><div class="pts">${r.got}/${q.pts} POINTS</div>${q.options.map(o => `<div class="opt ${good(o.v) ? "ok" : sel(o.v) ? "ko" : ""}"><span>${good(o.v) ? "✔" : sel(o.v) ? "✘" : "·"}</span><span>${esc(o.l)}</span></div>`).join("")}</div>`;
-  }).join("")}
+  if (!revealed(c)) {
+    const m = mates(c), n = m.filter(k => (G.prog[k] || {}).done).length;
+    return `<div class="verdict panel"><div class="tagl">Verdict enregistré</div><div class="rank" style="margin:14px 0">En attente de la fin de l'enquête</div>
+    <p style="color:var(--muted);max-width:56ch;margin:0 auto">La correction complète (vraies réponses et explication) s'affichera quand le temps sera écoulé ou quand ${isTeam() ? "l'équipe aura" : "tous les enquêteurs de cette mission auront"} rendu leur verdict. Soumis : ${n}/${m.length}.</p></div>`;
+  }
+  const ids = mates(c), nameOf = k => k === "team" ? "L'équipe" : ((G.players.find(p => p.id === k) || {}).name || "Enquêteur") + (k === G.pid ? " (vous)" : "");
+  const lbl = (q, v) => ((q.options.find(o => o.v === v) || {}).l) || v;
+  const right = (q, a) => q.multi ? (Array.isArray(a) ? a.filter(x => q.answers.includes(x)).length === q.answers.length && a.length === q.answers.length : false) : a === q.answer;
+  const goodTxt = q => (q.multi ? q.answers : [q.answer]).map(v => lbl(q, v)).join(" · ");
+  const mine = G.prog[key()] || {}, ans = mine.ans || {};
+  const rows = c.questions.map(q => `<div class="q"><h4>${esc(q.q)}</h4><div class="pts">${q.pts} POINTS</div>
+    <div class="opt ok"><span>✔</span><span><b>Vraie réponse :</b> ${esc(goodTxt(q))}</span></div>
+    ${ids.map(k => { const pr = G.prog[k] || {}, a = (pr.ans || {})[q.id], has = q.multi ? Array.isArray(a) && a.length : a; const ok = right(q, a); const txt = has ? (q.multi ? a.map(v => lbl(q, v)).join(" · ") : lbl(q, a)) : "— pas de réponse —"; return `<div class="opt ${ok ? "ok" : "ko"}"><span>${ok ? "✔" : "✘"}</span><span><b>${esc(nameOf(k))} :</b> ${esc(txt)}</span></div>`; }).join("")}</div>`).join("");
+  const board = ids.map(k => { const pr = G.prog[k] || {}, dn = pr.done; return `<tr><td>${esc(nameOf(k))}</td><td>${dn ? dn.score + " / 100" : "—"}</td><td>${dn ? esc(rankOf(dn.score)) : "—"}</td><td>${dn ? "−" + dn.pen : "—"}</td></tr>`; }).join("");
+  return `<div class="verdict panel"><div class="tagl">Dossier clos · ${esc(c.name)}</div><div class="score">${d.score}<span style="font-size:.3em;color:var(--muted)"> /100</span></div><div class="rank">${esc(rankOf(d.score))}</div>
+  <p style="color:var(--muted)">${d.auto ? "Temps écoulé (verdict soumis automatiquement) · " : "Temps : " + fmtMs(d.at - G.st.startAt - (G.st.pausedTotal || 0)) + " · "}Indices : −${d.pen} pts</p></div>
+  <div style="height:14px"></div>
+  <section class="panel"><div class="ph"><i></i>${isTeam() ? "Résultat de l'équipe" : "Enquêteurs sur cette mission"}</div><div class="pb"><div class="paper" style="padding:14px"><table><thead><tr><th>Enquêteur</th><th>Score</th><th>Grade</th><th>Indices</th></tr></thead><tbody>${board}</tbody></table></div></div></section>
+  <div style="height:14px"></div><h2 style="margin:0 0 10px;font-size:26px">Correction : vraies réponses</h2>${rows}
   <article class="paper"><h3>Ce qui s'est passé</h3>${c.solution}</article>
   <div class="row" style="margin-top:16px"><button class="btn" data-act="quityes">Quitter la mission</button></div>`;
 }
 
 /* ====================== Minuteur ====================== */
+const timeUp = () => started() && elapsed() >= TOTAL_MIN() * 60000;
+const mates = c => (isTeam() ? ["team"] : G.players.filter(p => G.st.assign && G.st.assign[p.id] === c.id).map(p => p.id));
+const allDone = c => { const m = mates(c); return m.length > 0 && m.every(k => (G.prog[k] || {}).done); };
+const revealed = c => timeUp() || allDone(c);
+function autoSubmit() {
+  const c = myCase(); if (!c || prog().done || isPaused()) return;
+  const sc = computeScore(c, prog().ans || {}, prog().hints || {});
+  saveProg({ done: { at: G.st.startAt + (G.st.pausedTotal || 0) + TOTAL_MIN() * 60000, score: sc.score, raw: sc.raw, pen: sc.pen, det: sc.det, auto: true } });
+}
 function updateTimer() {
   const t = $("#timer"); if (!t || !started()) return;
   const left = TOTAL_MIN() * 60000 - elapsed(); const d = prog().done;
@@ -1758,6 +1783,8 @@ function startTick() {
   clearInterval(G.tick);
   G.tick = setInterval(() => {
     updateTimer();
+    if (G.view === "game" && timeUp() && !prog().done) { autoSubmit(); toast("Temps écoulé : votre verdict a été soumis automatiquement."); }
+    if (G.view === "game" && timeUp() && !G.timeShown) { G.timeShown = true; if (G.tab === "verdict") renderTab(true); }
     if (G.view === "game") {
       const c = myCase(); if (c) { const n = piecesFor(c).filter(pieceUnlocked).length; if (G.seenUnlock >= 0 && n > G.seenUnlock) { toast("Nouvelle pièce débloquée dans le dossier."); if (G.tab === "dossier") renderTab(); } G.seenUnlock = n; }
     }
@@ -1776,7 +1803,7 @@ function subscribe() {
 function unsubscribeAll() { G.subs.forEach(u => { try { u(); } catch (e) { /* ok */ } }); G.subs = []; }
 function leave() {
   G.quitAsk = false; if (Net.mode === "p2p") P2P.close(); clearInterval(G.tick); unsubscribeAll();
-  G.code = null; G.players = []; G.st = null; G.prog = {}; G.chat = []; G.drawShown = false; G.seenUnlock = -1; G.unread = 0; G.sel = "brief"; G.tab = "dossier"; show("home");
+  G.code = null; G.players = []; G.st = null; G.prog = {}; G.chat = []; G.drawShown = false; G.timeShown = false; G.seenUnlock = -1; G.unread = 0; G.sel = "brief"; G.tab = "dossier"; show("home");
 }
 const genCode = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 function takeName() { const v = ($("#in-name").value || "").trim(); if (!v) { setErr("Saisissez votre nom d'enquêteur."); return null; } G.name = v; ls.set("pegasus_name", v); return v; }
@@ -1803,12 +1830,21 @@ async function joinGame() {
   subscribe(); startTick(); show(st.startAt ? "game" : "lobby");
   if (st.startAt) { G.drawShown = true; }
 }
-function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
+function rnd() { try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; } catch (e) { return Math.random(); } }
+function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 async function startGame() {
-  if (!CASES.length) return; const mode = (G.st && G.st.mode) || "team";
+  if (!CASES.length) return; const mode = (G.st && G.st.mode) || "team", pick = (G.st && G.st.pick) || "random";
   const upd = { startAt: Date.now(), pausedAt: 0, pausedTotal: 0, mode };
-  if (mode === "team") upd.teamCase = shuffle(CASES)[0].id;
-  else { const ids = G.players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0)).map(p => p.id); const deck = []; while (deck.length < ids.length) deck.push(...shuffle(CASES.map(c => c.id))); upd.assign = {}; ids.forEach((id, i) => { upd.assign[id] = deck[i]; }); }
+  const last = ls.get("pegasus_last"); let pool = shuffle(CASES.map(c => c.id)); if (pool.length > 1 && last) pool = pool.filter(id => id !== last).concat(pool.filter(id => id === last));
+  const chosen = pick !== "random" && caseById(pick) ? pick : pool[0];
+  if (mode === "team") upd.teamCase = chosen;
+  else {
+    const ids = G.players.slice().sort((a, b) => (a.joined || 0) - (b.joined || 0)).map(p => p.id); upd.assign = {};
+    if (pick !== "random" && caseById(pick)) ids.forEach(id => { upd.assign[id] = pick; });
+    else { const deck = []; while (deck.length < ids.length) deck.push(...pool, ...[]); ids.forEach((id, i) => { upd.assign[id] = deck[i]; }); }
+    upd.teamCase = upd.assign[G.pid] || chosen;
+  }
+  ls.set("pegasus_last", mode === "team" ? chosen : (upd.assign[G.pid] || chosen));
   await Net.update(`${base()}/state/main`, upd);
 }
 function enterGame() {
@@ -1837,6 +1873,7 @@ document.addEventListener("click", e => {
   if (act === "create") return createGame();
   if (act === "join") return joinGame();
   if (act === "mode") { if (isHost()) Net.update(`${base()}/state/main`, { mode: b.dataset.m }); return; }
+  if (act === "pick") { if (isHost()) Net.update(`${base()}/state/main`, { pick: b.dataset.id }); return; }
   if (act === "start") return startGame();
   if (act === "quit") { G.quitAsk = true; return renderBar(); }
   if (act === "quitno") { G.quitAsk = false; return renderBar(); }
